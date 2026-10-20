@@ -3,12 +3,12 @@
     <style name="ScreenTitle" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textSize">24sp</item>
+        <item name="android:textSize">26sp</item>
     </style>
     <style name="SectionTitle" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">17sp</item>
     </style>
     <style name="SupportingText" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:textColor">@color/text_secondary</item>
@@ -35,9 +35,9 @@
     </style>
     <style name="Widget.Stepmap.Card" parent="Widget.Material3.CardView.Elevated">
         <item name="cardBackgroundColor">@color/surface</item>
-        <item name="cardCornerRadius">18dp</item>
+        <item name="cardCornerRadius">20dp</item>
         <item name="cardElevation">1dp</item>
-        <item name="strokeColor">#1A747C79</item>
+        <item name="strokeColor">#26747C79</item>
         <item name="strokeWidth">1dp</item>
     </style>
     <style name="Widget.Stepmap.HelpCard" parent="Widget.Material3.CardView.Filled">
@@ -62,4 +62,10 @@
         <item name="startIconTint">@color/primary</item>
     </style>
     <style name="ShapeAppearance.Stepmap.Circle" parent="ShapeAppearance.Material3.Corner.Full" />
+
+    <style name="Widget.Stepmap.Badge" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textColor">@color/demo_badge_text</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
 </resources>

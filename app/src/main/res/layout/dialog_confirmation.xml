@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
     <TextView android:id="@+id/confirmation_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Confirm action" android:textColor="@color/text_primary" android:textSize="22sp" android:textStyle="bold" />
-    <TextView android:id="@+id/confirmation_message" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Are you sure you want to continue?" android:textColor="@color/text_secondary" android:textSize="14sp" />
+    <TextView android:id="@+id/confirmation_message" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:lineSpacingExtra="3dp" android:text="Are you sure you want to continue?" android:textColor="@color/text_secondary" android:textSize="15sp" />
 </LinearLayout>

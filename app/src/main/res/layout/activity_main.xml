@@ -1,60 +1,160 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/main" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true" android:background="@color/app_background">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:padding="20dp">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:gravity="center_vertical">
-            <ImageButton android:id="@+id/profile_button" android:layout_width="48dp" android:layout_height="48dp"
-                android:contentDescription="Profile" android:src="@android:drawable/ic_menu_myplaces" android:background="?attr/selectableItemBackgroundBorderless" app:tint="@color/primary" />
-            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center"
-                android:text="STEP MAP" android:textColor="@color/primary" android:textStyle="bold" android:textSize="14sp" android:letterSpacing="0.12" />
-            <ImageButton android:id="@+id/buildings_button" android:layout_width="48dp" android:layout_height="48dp"
-                android:contentDescription="Browse buildings" android:src="@android:drawable/ic_menu_mapmode" android:background="?attr/selectableItemBackgroundBorderless" app:tint="@color/primary" />
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/app_background"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Top Header Navigation Bar -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:gravity="center_vertical">
+
+            <ImageButton
+                android:id="@+id/profile_button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Open profile"
+                android:src="@android:drawable/ic_menu_myplaces"
+                app:tint="@color/primary" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:letterSpacing="0.12"
+                android:text="STEP MAP"
+                android:textColor="@color/primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <ImageButton
+                android:id="@+id/buildings_button"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Browse maps and buildings"
+                android:src="@android:drawable/ic_menu_mapmode"
+                app:tint="@color/primary" />
         </LinearLayout>
-        <TextView style="@style/ScreenTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Find your way" />
-        <com.google.android.material.textfield.TextInputLayout android:id="@+id/home_search_layout" style="@style/Widget.Stepmap.SearchField"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" app:startIconDrawable="@android:drawable/ic_menu_search" app:hintTextColor="@color/text_secondary">
-            <com.google.android.material.textfield.TextInputEditText android:id="@+id/home_search" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="Search buildings or rooms" android:singleLine="true" android:imeOptions="actionSearch" />
+
+        <!-- Title Section -->
+        <TextView
+            style="@style/ScreenTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Find your way" />
+
+        <TextView
+            style="@style/SupportingText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:text="Browse a map or search for a building." />
+
+        <!-- Search Input Field -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/home_search_layout"
+            style="@style/Widget.Stepmap.SearchField"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            app:startIconDrawable="@android:drawable/ic_menu_search">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/home_search"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Search maps or buildings"
+                android:imeOptions="actionSearch"
+                android:singleLine="true" />
+
         </com.google.android.material.textfield.TextInputLayout>
-        <TextView style="@style/SectionTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="Nearby locations" />
-        <com.google.android.material.card.MaterialCardView android:id="@+id/nearby_card_1" style="@style/Widget.Stepmap.Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:padding="14dp">
-                <FrameLayout android:layout_width="76dp" android:layout_height="72dp" android:background="@color/primary_container">
-                    <View android:layout_width="1dp" android:layout_height="match_parent" android:layout_gravity="center" android:background="@color/white" />
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center" android:background="@color/white" />
-                    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:contentDescription="Map preview pin" android:src="@android:drawable/ic_menu_mylocation" app:tint="@color/primary" />
-                </FrameLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingStart="14dp">
-                    <TextView style="@style/SectionTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="FSKM Building CS 1" />
-                    <TextView style="@style/SupportingText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Computer Science · Nearby" />
-                </LinearLayout>
-                <ImageView android:layout_width="24dp" android:layout_height="24dp" android:contentDescription="Open location" android:src="@drawable/ic_chevron_right" app:tint="@color/text_secondary" />
+
+        <!-- Search Action Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/home_search_go"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:text="Search" />
+
+        <!-- Project Navigation Banner Card -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Stepmap.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            app:cardBackgroundColor="@color/primary_container">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    style="@style/SectionTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Welcome!" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="FSKM CS1 Building · Floor 2"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    style="@style/SupportingText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Navigate to your classes and lectures quickly!" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/browse_maps"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="16dp"
+                    android:text="Browse floors" />
+
             </LinearLayout>
+
         </com.google.android.material.card.MaterialCardView>
-        <com.google.android.material.card.MaterialCardView android:id="@+id/nearby_card_2" style="@style/Widget.Stepmap.Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:clickable="true" android:focusable="true">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:padding="14dp">
-                <FrameLayout android:layout_width="76dp" android:layout_height="72dp" android:background="@color/secondary_container">
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_gravity="center" android:background="@color/white" />
-                    <View android:layout_width="1dp" android:layout_height="match_parent" android:layout_gravity="center" android:background="@color/white" />
-                    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:contentDescription="Map preview pin" android:src="@android:drawable/ic_menu_mylocation" app:tint="@color/secondary" />
-                </FrameLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingStart="14dp">
-                    <TextView style="@style/SectionTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Main Library" />
-                    <TextView style="@style/SupportingText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Central campus · 4 min walk" />
-                </LinearLayout>
-                <ImageView android:layout_width="24dp" android:layout_height="24dp" android:contentDescription="Open location" android:src="@drawable/ic_chevron_right" app:tint="@color/text_secondary" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-        <com.google.android.material.card.MaterialCardView style="@style/Widget.Stepmap.HelpCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:padding="18dp">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView style="@style/SectionTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Not sure how to use it?" />
-                    <TextView style="@style/SupportingText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="We’ll guide you to your destination." />
-                </LinearLayout>
-                <com.google.android.material.button.MaterialButton android:id="@+id/help_go" android:layout_width="wrap_content" android:layout_height="48dp" android:text="Go" android:minWidth="76dp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Informational Section -->
+        <TextView
+            style="@style/SectionTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:text="How To Use?" />
+
+        <TextView
+            style="@style/SupportingText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="3dp"
+            android:text="Choose a floor, confirm your location, and search for a room." />
+
     </LinearLayout>
+
 </ScrollView>

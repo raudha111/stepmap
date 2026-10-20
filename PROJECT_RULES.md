@@ -408,6 +408,16 @@ A task is complete only when:
 
 Generated code alone is not evidence of completion.
 
+### Code formatting and readability
+
+- Keep Java, XML, Gradle, and other source files consistently formatted and human-readable.
+- For XML, place each attribute on its own line when an element has several attributes.
+- Use consistent indentation and blank lines between logical sections.
+- Add concise XML comments for major layout sections where useful.
+- Do not compress entire XML elements or layouts onto single lines.
+- Before finishing a task, apply the appropriate formatter and inspect the diff for unnecessarily compressed code.
+- Preserve existing behavior when formatting code.
+
 ---
 
 ## 13. Implementation Status Checklist

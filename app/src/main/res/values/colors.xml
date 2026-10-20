@@ -1,16 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="primary">#176B63</color>
+    <color name="on_primary">#FFFFFFFF</color>
     <color name="primary_container">#D5EEE9</color>
     <color name="secondary">#526B8A</color>
     <color name="secondary_container">#DFE8F3</color>
     <color name="accent_amber">#8A5A00</color>
-    <color name="app_background">#F7F8F6</color>
+    <color name="app_background">#F4F7F6</color>
     <color name="surface">#FFFFFF</color>
     <color name="text_primary">#1B1D1C</color>
-    <color name="text_secondary">#555F5D</color>
-    <color name="outline">#747C79</color>
+    <color name="text_secondary">#52615D</color>
+    <color name="outline">#87938E</color>
     <color name="error">#BA1A1A</color>
+    <color name="map_placeholder">#EAF1ED</color>
+    <color name="map_placeholder_mark">#BDD0C7</color>
+    <color name="building_top">#D6E9E1</color>
+    <color name="building_front">#AFCFC2</color>
+    <color name="building_front_alt">#B9D8CC</color>
+    <color name="building_side">#8FB6A7</color>
+    <color name="building_outline">#789D8F</color>
+    <color name="demo_badge_bg">#FFF1CF</color>
+    <color name="demo_badge_text">#705000</color>
+    <color name="success_container">#D9F1E6</color>
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>
+
+    <!-- Purple Theme Palette -->
+    <color name="purple_primary">#6750A4</color>
+    <color name="purple_on_primary">#FFFFFF</color>
+    <color name="purple_container">#EADDFF</color>
+    <color name="purple_on_container">#21005D</color>
+    <color name="purple_background">#FEF7FF</color>
+    <color name="purple_surface">#FEF7FF</color>
+    <color name="purple_text_primary">#1D1B20</color>
+    <color name="purple_text_secondary">#49454F</color>
 </resources>

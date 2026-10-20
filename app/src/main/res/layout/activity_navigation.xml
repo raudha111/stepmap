@@ -1,16 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/app_background">
-    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-        <com.finalyear.stepmap.MapPreviewView android:id="@+id/navigation_map" android:layout_width="match_parent" android:layout_height="match_parent" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/navigation_back" android:layout_width="48dp" android:layout_height="48dp" android:layout_margin="12dp" android:contentDescription="Back" android:text="‹" android:textSize="28sp" android:insetTop="0dp" android:insetBottom="0dp" android:backgroundTint="@color/surface" android:textColor="@color/text_primary" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/app_background"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <com.finalyear.stepmap.MapPreviewView
+            android:id="@+id/navigation_map"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="yes" />
+
+        <ImageButton
+            android:id="@+id/navigation_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_margin="12dp"
+            android:background="@drawable/bg_back_button"
+            android:contentDescription="Back to floor search"
+            android:src="@android:drawable/ic_media_previous"
+            app:tint="@color/text_primary" />
+
+        <TextView
+            android:id="@+id/navigation_preview_badge"
+            style="@style/Widget.Stepmap.Badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="16dp"
+            android:background="@color/demo_badge_bg"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="7dp"
+            android:text="UI PREVIEW" />
+
     </FrameLayout>
-    <com.google.android.material.card.MaterialCardView style="@style/Widget.Stepmap.Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="16dp" app:cardElevation="4dp">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
-            <TextView style="@style/SupportingText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="NAVIGATING TO" android:letterSpacing="0.08" />
-            <TextView android:id="@+id/navigation_destination" style="@style/ScreenTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Main Library" />
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Follow the highlighted path" android:textColor="@color/text_secondary" android:textSize="14sp" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/stop_navigation" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="14dp" android:text="Stop navigation" style="@style/Widget.Material3.Button.OutlinedButton" />
+
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.Stepmap.Card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="16dp"
+        app:cardElevation="3dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/SupportingText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
+                android:text="NAVIGATION PREVIEW" />
+
+            <TextView
+                android:id="@+id/navigation_destination"
+                style="@style/ScreenTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="Destination not selected" />
+
+            <TextView
+                android:id="@+id/navigation_status"
+                style="@style/SupportingText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="No route or live position is shown. Verified map and routing data are not available." />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/stop_navigation"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="14dp"
+                android:text="Return to floor search" />
+
         </LinearLayout>
+
     </com.google.android.material.card.MaterialCardView>
+
 </LinearLayout>
