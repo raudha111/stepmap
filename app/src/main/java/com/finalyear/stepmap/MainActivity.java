@@ -327,7 +327,7 @@ public class MainActivity extends AppCompatActivity {
         TextView note = findViewById(R.id.floor_data_note);
         note.setText(selectedBuilding.demo
                 ? "Demo floor list. No floor plan or navigation data is provided."
-                : "FSKM CS1 Building have 4 floors.");
+                : "Floor 2 is the only verified navigation floor. Floor-plan data is not available yet.");
 
         IsometricBuildingView illustration = findViewById(R.id.isometric_building);
         LinearLayout buttons = findViewById(R.id.floor_button_list);
@@ -356,6 +356,7 @@ public class MainActivity extends AppCompatActivity {
             button.setInsetBottom(0);
             button.setMinWidth(0);
             button.setMinHeight(0);
+            button.setPadding(0, 0, 0, 0);
             button.setCornerRadius(dp(25));
             button.setStrokeWidth(dp(1));
             button.setContentDescription("Select floor " + floor + (selectedBuilding.demo ? ", demo floor" : ""));

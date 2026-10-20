@@ -4,7 +4,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/home_background"
+    android:background="@color/app_background"
     android:clipToPadding="false"
     android:fillViewport="true">
 
@@ -29,7 +29,7 @@
                 android:fontFamily="@font/fredoka"
                 android:letterSpacing="0.015"
                 android:text="StepMap"
-                android:textColor="@color/home_primary"
+                android:textColor="@color/primary"
                 android:textSize="20sp" />
 
             <ImageButton
@@ -39,8 +39,8 @@
                 android:background="@drawable/bg_home_icon_button"
                 android:contentDescription="Open profile"
                 android:padding="12dp"
-                android:src="@android:drawable/ic_menu_myplaces"
-                app:tint="@color/home_primary" />
+                android:src="@drawable/ic_person_outline"
+                app:tint="@color/primary" />
 
             <ImageButton
                 android:id="@+id/buildings_button"
@@ -50,8 +50,8 @@
                 android:background="@drawable/bg_home_icon_button"
                 android:contentDescription="Browse maps and buildings"
                 android:padding="12dp"
-                android:src="@android:drawable/ic_menu_mapmode"
-                app:tint="@color/home_primary" />
+                android:src="@drawable/ic_map_outline"
+                app:tint="@color/primary" />
         </LinearLayout>
 
         <TextView
@@ -61,7 +61,7 @@
             android:fontFamily="@font/fredoka"
             android:includeFontPadding="false"
             android:text="Explore your\ncampus"
-            android:textColor="@color/home_text_primary"
+            android:textColor="@color/text_primary"
             android:textSize="32sp" />
 
         <TextView
@@ -70,12 +70,12 @@
             android:layout_marginTop="10dp"
             android:lineSpacingExtra="2dp"
             android:text="Find a building or browse available maps to get started."
-            android:textColor="@color/home_text_secondary"
+            android:textColor="@color/text_secondary"
             android:textSize="15sp" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/home_search_layout"
-            style="@style/Widget.Stepmap.HomeSearchField"
+            style="@style/Widget.Stepmap.SearchField"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
@@ -89,8 +89,8 @@
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:singleLine="true"
-                android:textColor="@color/home_text_primary"
-                android:textColorHint="@color/home_text_secondary" />
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_secondary" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.button.MaterialButton
@@ -98,9 +98,9 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="10dp"
-            android:backgroundTint="@color/home_primary"
-            android:text="Search maps and buildings"
-            android:textColor="@color/home_on_primary"
+            android:backgroundTint="@color/primary"
+            android:text="Search"
+            android:textColor="@color/on_primary"
             app:cornerRadius="16dp" />
 
         <TextView
@@ -108,18 +108,18 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="28dp"
             android:fontFamily="@font/fredoka"
-            android:text="Featured building"
-            android:textColor="@color/home_text_primary"
+            android:text="Quick Start - Recommended Building"
+            android:textColor="@color/text_primary"
             android:textSize="20sp" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            app:cardBackgroundColor="@color/home_card_surface"
+            app:cardBackgroundColor="@color/surface"
             app:cardCornerRadius="22dp"
             app:cardElevation="0dp"
-            app:strokeColor="@color/home_outline"
+            app:strokeColor="@color/outline"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -143,8 +143,8 @@
                             android:layout_height="28dp"
                             android:layout_gravity="center"
                             android:contentDescription=""
-                            android:src="@android:drawable/ic_menu_mapmode"
-                            app:tint="@color/home_primary" />
+                            android:src="@drawable/ic_map_outline"
+                            app:tint="@color/primary" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -159,7 +159,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/fredoka"
                             android:text="FSKM CS1 Building"
-                            android:textColor="@color/home_text_primary"
+                            android:textColor="@color/text_primary"
                             android:textSize="18sp" />
 
                         <TextView
@@ -167,7 +167,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
                             android:text="Floor 2 · Faculty of Computer and Mathematical Sciences"
-                            android:textColor="@color/home_text_secondary"
+                            android:textColor="@color/text_secondary"
                             android:textSize="13sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -177,8 +177,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:lineSpacingExtra="2dp"
-                    android:text="Floor-plan and room data are not available yet. Browse the building to see the current prototype screens."
-                    android:textColor="@color/home_text_secondary"
+                    android:text="Get to your classes and lectures without going off track. Don't be late!"
+                    android:textColor="@color/text_secondary"
                     android:textSize="14sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -187,10 +187,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
                     android:layout_marginTop="14dp"
-                    android:text="Browse maps and buildings"
-                    android:textColor="@color/home_primary"
+                    android:text="Browse"
+                    android:textColor="@color/primary"
                     app:cornerRadius="15dp"
-                    app:strokeColor="@color/home_outline" />
+                    app:strokeColor="@color/outline" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -199,8 +199,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
             android:fontFamily="@font/fredoka"
-            android:text="Getting started"
-            android:textColor="@color/home_text_primary"
+            android:text="Not Sure How To Use?"
+            android:textColor="@color/text_primary"
             android:textSize="18sp" />
 
         <TextView
@@ -208,8 +208,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:lineSpacingExtra="3dp"
-            android:text="Choose a building and floor. When verified floor data is available, select a starting point and search for a room."
-            android:textColor="@color/home_text_secondary"
+            android:text="Choose a building and floor. Then, select a starting position and search for a room. Navigate indoor easily."
+            android:textColor="@color/text_secondary"
             android:textSize="14sp" />
 
     </LinearLayout>

@@ -24,7 +24,7 @@
             android:layout_margin="12dp"
             android:background="@drawable/bg_back_button"
             android:contentDescription="Back to floor search"
-            android:src="@android:drawable/ic_media_previous"
+            android:src="@drawable/ic_arrow_back"
             app:tint="@color/text_primary" />
 
         <TextView

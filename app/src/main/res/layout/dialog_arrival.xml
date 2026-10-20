@@ -1,7 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
-    <ImageView android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:background="@color/success_container" android:contentDescription="Arrival illustration" android:src="@android:drawable/ic_dialog_info" app:tint="@color/primary" />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="You have arrived" android:textColor="@color/text_primary" android:textSize="22sp" android:textStyle="bold" />
-    <TextView android:id="@+id/arrival_destination" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Destination" android:textColor="@color/primary" android:textSize="17sp" android:textStyle="bold" />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Your navigation session is complete." android:textColor="@color/text_secondary" android:textSize="14sp" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <ImageView
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:background="@color/success_container"
+        android:contentDescription="Arrival illustration"
+        android:padding="12dp"
+        android:src="@android:drawable/ic_dialog_info"
+        app:tint="@color/primary" />
+
+    <TextView
+        style="@style/DialogTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="You have arrived" />
+
+    <TextView
+        android:id="@+id/arrival_destination"
+        style="@style/SectionTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="Destination"
+        android:textColor="@color/primary" />
+
+    <TextView
+        style="@style/DialogBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Your navigation session is complete." />
 </LinearLayout>

@@ -1,37 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#84D3C6</color>
-    <color name="on_primary">#003731</color>
-    <color name="primary_container">#005047</color>
-    <color name="secondary">#B7C9E4</color>
-    <color name="secondary_container">#3B506A</color>
-    <color name="accent_amber">#FFB951</color>
-    <color name="app_background">#101413</color>
-    <color name="surface">#191E1C</color>
-    <color name="text_primary">#E1E3DF</color>
-    <color name="text_secondary">#C0C9C5</color>
-    <color name="outline">#8A938F</color>
+    <color name="primary">#B9A2FF</color>
+    <color name="on_primary">#24134F</color>
+    <color name="primary_container">#332B45</color>
+    <color name="secondary">#C7B5FF</color>
+    <color name="secondary_container">#332B45</color>
+    <color name="app_background">#17141F</color>
+    <color name="surface">#211D2B</color>
+    <color name="text_primary">#F1ECFF</color>
+    <color name="text_secondary">#C7BEDD</color>
+    <color name="outline">#514665</color>
+    <color name="field_outline">#84769F</color>
     <color name="error">#FFB4AB</color>
-    <color name="map_placeholder">#171F1C</color>
-    <color name="map_placeholder_mark">#344A41</color>
-    <color name="building_top">#416256</color>
-    <color name="building_front">#315447</color>
-    <color name="building_front_alt">#395F51</color>
-    <color name="building_side">#27473B</color>
-    <color name="building_outline">#719485</color>
-    <color name="demo_badge_bg">#493A16</color>
-    <color name="demo_badge_text">#F7D989</color>
-    <color name="success_container">#174638</color>
+    <color name="map_placeholder">#211D2B</color>
+    <color name="map_placeholder_mark">#514665</color>
+    <color name="building_top">#514665</color>
+    <color name="building_front">#403653</color>
+    <color name="building_front_alt">#493D60</color>
+    <color name="building_side">#332B45</color>
+    <color name="building_outline">#8F7DBF</color>
+    <color name="demo_badge_bg">#332B45</color>
+    <color name="demo_badge_text">#D4C6FF</color>
+    <color name="success_container">#332B45</color>
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>
 
-    <!-- Main screen lavender palette; scoped to activity_main.xml. -->
-    <color name="home_primary">#B9A2FF</color>
-    <color name="home_background">#17141F</color>
-    <color name="home_on_primary">#24134F</color>
-    <color name="home_text_primary">#F1ECFF</color>
-    <color name="home_text_secondary">#C7BEDD</color>
-    <color name="home_card_surface">#211D2B</color>
-    <color name="home_accent_surface">#332B45</color>
-    <color name="home_outline">#514665</color>
 </resources>
