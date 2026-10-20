@@ -34,4 +34,14 @@
     <color name="purple_surface">#FEF7FF</color>
     <color name="purple_text_primary">#1D1B20</color>
     <color name="purple_text_secondary">#49454F</color>
+
+    <!-- Main screen lavender palette; scoped to activity_main.xml. -->
+    <color name="home_primary">#7047D7</color>
+    <color name="home_background">#F7F4FF</color>
+    <color name="home_on_primary">#FFFFFF</color>
+    <color name="home_text_primary">#29233D</color>
+    <color name="home_text_secondary">#716B80</color>
+    <color name="home_card_surface">#FFFFFF</color>
+    <color name="home_accent_surface">#F0EAFE</color>
+    <color name="home_outline">#DDD5F0</color>
 </resources>
