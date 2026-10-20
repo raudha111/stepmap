@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#176B63</color>
+    <color name="primary_container">#D5EEE9</color>
+    <color name="secondary">#526B8A</color>
+    <color name="secondary_container">#DFE8F3</color>
+    <color name="accent_amber">#8A5A00</color>
+    <color name="app_background">#F7F8F6</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="text_primary">#1B1D1C</color>
+    <color name="text_secondary">#555F5D</color>
+    <color name="outline">#747C79</color>
+    <color name="error">#BA1A1A</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+</resources>
