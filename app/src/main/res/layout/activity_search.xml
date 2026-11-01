@@ -64,11 +64,10 @@
                 android:layout_height="250dp"
                 android:layout_marginTop="8dp">
 
-                <com.finalyear.stepmap.MapPreviewView
-                    android:id="@+id/search_map"
+                <com.finalyear.stepmap.FloorPlanView
+                    android:id="@+id/floorPlanView"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:importantForAccessibility="yes" />
+                    android:layout_height="match_parent" />
 
                 <TextView
                     android:id="@+id/floor_plan_status"
@@ -82,6 +81,7 @@
                     android:text="Floor plan status"
                     android:textColor="@color/text_primary"
                     android:textSize="12sp" />
+
             </FrameLayout>
 
             <com.google.android.material.card.MaterialCardView

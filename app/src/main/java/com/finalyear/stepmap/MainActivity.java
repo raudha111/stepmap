@@ -37,7 +37,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** UI controller for the StepMap prototype. Navigation and sensor engines are not implemented here. */
 public class MainActivity extends AppCompatActivity {
     private static final String PREFS = "stepmap_profile";
     private static final String KEY_PROFILE_COMPLETE = "profile_setup_complete";
@@ -387,14 +386,14 @@ public class MainActivity extends AppCompatActivity {
         TextView context = findViewById(R.id.floor_context);
         context.setText((selectedBuilding == null ? "Selected floor" : selectedBuilding.name) + " · Floor " + selectedFloor);
         TextView mapStatus = findViewById(R.id.floor_plan_status);
-        MapPreviewView floorPlan = findViewById(R.id.search_map);
+        FloorPlanView floorPlan = findViewById(R.id.floorPlanView);
         boolean realTarget = selectedBuilding != null && !selectedBuilding.demo && MAP_FSKM.equals(selectedBuilding.mapId) && "2".equals(selectedFloor);
         if (realTarget) {
             mapStatus.setText("Floor plan not available · No verified plan asset is included");
-            floorPlan.setMessage("Verified floor plan\nnot available");
+            //floorPlan.setMessage("Verified floor plan\nnot available");
         } else {
             mapStatus.setText("Demo floor · Navigation unavailable");
-            floorPlan.setMessage("Demo content\nNo floor plan or route data");
+            //floorPlan.setMessage("Demo content\nNo floor plan or route data");
         }
         findViewById(R.id.select_start_node).setOnClickListener(v -> showError(
                 "Starting nodes unavailable", "No verified walkable-node data is included for this floor. A starting node cannot be selected yet."));
