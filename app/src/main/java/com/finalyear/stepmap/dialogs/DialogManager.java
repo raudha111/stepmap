@@ -1,0 +1,52 @@
+package com.finalyear.stepmap.dialogs;
+
+// This is the dialog manager
+
+import android.content.Context;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.TextView;
+import com.finalyear.stepmap.R;
+import com.finalyear.stepmap.utils.InputUtils;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+
+public final class DialogManager {
+    private final Context context;
+    public DialogManager(Context context) { this.context = context; }
+
+    public void showRestrictedAccessDialog(String resourceName) {
+        View content = LayoutInflater.from(context).inflate(R.layout.dialog_restricted_access, null, false);
+        TextInputLayout pinLayout = content.findViewById(R.id.restricted_pin_layout);
+        TextInputEditText pin = content.findViewById(R.id.restricted_pin);
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(context)
+                .setTitle("Restricted access")
+                .setMessage(resourceName + " requires a PIN. Access remains locked until secure PIN verification is available.")
+                .setView(content).setNegativeButton("Cancel", (d, which) -> d.dismiss())
+                .setPositiveButton("Continue", null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (InputUtils.value(pin).isEmpty()) pinLayout.setError("Enter the PIN");
+            else pinLayout.setError("PIN verification is not configured. This content remains locked.");
+            pin.requestFocus();
+        }));
+        dialog.show();
+    }
+
+    public void showConfirmation(String title, String message, String confirm, Runnable onConfirm) {
+        View content = LayoutInflater.from(context).inflate(R.layout.dialog_confirmation, null, false);
+        ((TextView) content.findViewById(R.id.confirmation_title)).setText(title);
+        ((TextView) content.findViewById(R.id.confirmation_message)).setText(message);
+        new MaterialAlertDialogBuilder(context).setView(content)
+                .setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss())
+                .setPositiveButton(confirm, (dialog, which) -> onConfirm.run()).show();
+    }
+
+    public void showError(String title, String message) {
+        View content = LayoutInflater.from(context).inflate(R.layout.dialog_error, null, false);
+        ((TextView) content.findViewById(R.id.error_title)).setText(title);
+        ((TextView) content.findViewById(R.id.error_message)).setText(message);
+        new MaterialAlertDialogBuilder(context).setView(content)
+                .setPositiveButton("Got it", (dialog, which) -> dialog.dismiss()).show();
+    }
+}
