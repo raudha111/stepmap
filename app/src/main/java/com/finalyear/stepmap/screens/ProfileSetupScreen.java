@@ -10,9 +10,12 @@ import android.widget.TextView;
 
 import com.finalyear.stepmap.R;
 import com.finalyear.stepmap.data.ProfileRepository;
+import com.finalyear.stepmap.dialogs.DialogManager;
 import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.navigation.ScreenNavigator;
 import com.finalyear.stepmap.state.AppState;
+import com.finalyear.stepmap.utils.InputUtils;
+import com.finalyear.stepmap.utils.ProfileInputUtils;
 import com.finalyear.stepmap.utils.ValidationUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
@@ -24,27 +27,22 @@ public class ProfileSetupScreen {
     private final AppState appState;
     private final ProfileRepository profileRepository;
     private final ScreenNavigator screenNavigator;
-    private final Host host;
-
-    public interface Host {
-        void showScreen(Screen screen, boolean addToBackStack);
-        void showError(String title, String message);
-        void hideKeyboard(View view);
-        String getSelectedGender(RadioGroup group);
-        void setGenderSelection(RadioGroup group, String gender);
-    }
+    private final ScreenHost host;
+    private final DialogManager dialogs;
 
     public ProfileSetupScreen(
             Activity activity,
             AppState appState,
             ProfileRepository profileRepository,
             ScreenNavigator screenNavigator,
-            Host host) {
+            DialogManager dialogs,
+            ScreenHost host) {
 
         this.activity = activity;
         this.appState = appState;
         this.profileRepository = profileRepository;
         this.screenNavigator = screenNavigator;
+        this.dialogs = dialogs;
         this.host = host;
     }
 
@@ -88,9 +86,8 @@ public class ProfileSetupScreen {
             ((TextInputEditText) activity.findViewById(R.id.setup_age))
                     .setText(appState.getSetupAge());
 
-            host.setGenderSelection(
-                    activity.findViewById(R.id.setup_gender_group),
-                    appState.getSetupGender());
+            ProfileInputUtils.setGenderSelection(
+                    activity.findViewById(R.id.setup_gender_group), appState.getSetupGender());
 
         } else {
             title.setText("Your height");
@@ -112,7 +109,7 @@ public class ProfileSetupScreen {
             if (actionId == EditorInfo.IME_ACTION_NEXT
                     || actionId == EditorInfo.IME_ACTION_DONE) {
 
-                host.hideKeyboard(textView);
+                InputUtils.hideKeyboard(activity, textView);
                 next.performClick();
                 return true;
             }
@@ -121,7 +118,7 @@ public class ProfileSetupScreen {
         });
 
         previous.setOnClickListener(v -> {
-            captureSetupFields();
+            captureFields();
 
             appState.setSetupStep(
                     Math.max(0, appState.getSetupStep() - 1));
@@ -138,15 +135,7 @@ public class ProfileSetupScreen {
                 host.showScreen(Screen.PROFILE_SETUP, false);
 
             } else {
-                profileRepository.preferences().edit()
-                        .putString("first_name", appState.getSetupName())
-                        .putString("gender", appState.getSetupGender())
-                        .putString("age", appState.getSetupAge())
-                        .putString("height", appState.getSetupHeight())
-                        .putBoolean(
-                                ProfileRepository.KEY_PROFILE_COMPLETE,
-                                true)
-                        .apply();
+                profileRepository.saveSetupProfile(appState);
 
                 screenNavigator.clearBackStack();
                 host.showScreen(Screen.HOME, false);
@@ -154,38 +143,38 @@ public class ProfileSetupScreen {
         });
     }
 
-    private void captureSetupFields() {
+    public void captureFields() {
         if (appState.getSetupStep() == 0) {
             TextInputEditText name = activity.findViewById(R.id.setup_name);
 
             if (name != null) {
-                appState.setSetupName(value(name));
+                appState.setSetupName(InputUtils.value(name));
             }
 
         } else if (appState.getSetupStep() == 1) {
             TextInputEditText age = activity.findViewById(R.id.setup_age);
 
             if (age != null) {
-                appState.setSetupAge(value(age));
+                appState.setSetupAge(InputUtils.value(age));
             }
 
             RadioGroup gender = activity.findViewById(R.id.setup_gender_group);
 
             if (gender != null && gender.getCheckedRadioButtonId() != -1) {
-                appState.setSetupGender(host.getSelectedGender(gender));
+                appState.setSetupGender(ProfileInputUtils.getSelectedGender(gender));
             }
 
         } else {
             TextInputEditText height = activity.findViewById(R.id.setup_height);
 
             if (height != null) {
-                appState.setSetupHeight(value(height));
+                appState.setSetupHeight(InputUtils.value(height));
             }
         }
     }
 
     private boolean captureAndValidateSetupStep() {
-        captureSetupFields();
+        captureFields();
 
         if (appState.getSetupStep() == 0
                 && appState.getSetupName().isEmpty()) {
@@ -198,7 +187,7 @@ public class ProfileSetupScreen {
 
         if (appState.getSetupStep() == 1) {
             if (appState.getSetupGender().isEmpty()) {
-                host.showError("Select a gender", "Choose an option to continue.");
+                dialogs.showError("Select a gender", "Choose an option to continue.");
                 return false;
             }
 
@@ -222,9 +211,11 @@ public class ProfileSetupScreen {
         return true;
     }
 
-    private String value(TextInputEditText input) {
-        return input.getText() == null
-                ? ""
-                : input.getText().toString().trim();
+    public boolean handleBack() {
+        if (appState.getSetupStep() <= 0) return false;
+        captureFields();
+        appState.setSetupStep(appState.getSetupStep() - 1);
+        host.showScreen(Screen.PROFILE_SETUP, false);
+        return true;
     }
 }

@@ -5,9 +5,23 @@ package com.finalyear.stepmap.state;
 
 import static com.finalyear.stepmap.data.MapRepository.MAP_FSKM;
 
+import android.os.Bundle;
+import com.finalyear.stepmap.data.BuildingRepository;
 import com.finalyear.stepmap.model.Building;
 
 public class AppState {
+    private static final String KEY_SELECTED_MAP = "selected_map";
+    private static final String KEY_SELECTED_BUILDING = "selected_building";
+    private static final String KEY_SELECTED_FLOOR = "selected_floor";
+    private static final String KEY_DESTINATION = "destination";
+    private static final String KEY_BUILDING_QUERY = "building_query";
+    private static final String KEY_MAP_QUERY = "map_query";
+    private static final String KEY_DESTINATION_QUERY = "destination_query";
+    private static final String KEY_SETUP_STEP = "setup_step";
+    private static final String KEY_SETUP_NAME = "setup_name";
+    private static final String KEY_SETUP_GENDER = "setup_gender";
+    private static final String KEY_SETUP_AGE = "setup_age";
+    private static final String KEY_SETUP_HEIGHT = "setup_height";
 
     private String selectedMapId = MAP_FSKM;
 
@@ -27,6 +41,36 @@ public class AppState {
     private String setupGender = "";
     private String setupAge = "";
     private String setupHeight = "";
+
+    public void saveInstanceState(Bundle outState) {
+        outState.putString(KEY_SELECTED_MAP, selectedMapId);
+        outState.putString(KEY_SELECTED_BUILDING, selectedBuilding == null ? "" : selectedBuilding.buildId);
+        outState.putString(KEY_SELECTED_FLOOR, selectedFloor);
+        outState.putString(KEY_DESTINATION, selectedDestination);
+        outState.putString(KEY_BUILDING_QUERY, buildingQuery);
+        outState.putString(KEY_MAP_QUERY, mapQuery);
+        outState.putString(KEY_DESTINATION_QUERY, destinationQuery);
+        outState.putInt(KEY_SETUP_STEP, setupStep);
+        outState.putString(KEY_SETUP_NAME, setupName);
+        outState.putString(KEY_SETUP_GENDER, setupGender);
+        outState.putString(KEY_SETUP_AGE, setupAge);
+        outState.putString(KEY_SETUP_HEIGHT, setupHeight);
+    }
+
+    public void restoreInstanceState(Bundle state, BuildingRepository buildingRepository) {
+        selectedMapId = state.getString(KEY_SELECTED_MAP, MAP_FSKM);
+        selectedBuilding = buildingRepository.findBuilding(state.getString(KEY_SELECTED_BUILDING, ""));
+        selectedFloor = state.getString(KEY_SELECTED_FLOOR, "2");
+        selectedDestination = state.getString(KEY_DESTINATION, "");
+        buildingQuery = state.getString(KEY_BUILDING_QUERY, "");
+        mapQuery = state.getString(KEY_MAP_QUERY, "");
+        destinationQuery = state.getString(KEY_DESTINATION_QUERY, "");
+        setupStep = state.getInt(KEY_SETUP_STEP, 0);
+        setupName = state.getString(KEY_SETUP_NAME, "");
+        setupGender = state.getString(KEY_SETUP_GENDER, "");
+        setupAge = state.getString(KEY_SETUP_AGE, "");
+        setupHeight = state.getString(KEY_SETUP_HEIGHT, "");
+    }
 
 
     // Selected Map ID
