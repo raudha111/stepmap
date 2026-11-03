@@ -24,6 +24,7 @@ import com.finalyear.stepmap.screens.ProfileSetupScreen;
 import com.finalyear.stepmap.screens.ScreenHost;
 import com.finalyear.stepmap.screens.SearchScreen;
 import com.finalyear.stepmap.state.AppState;
+import android.graphics.PointF;
 
 /** Owns the Activity lifecycle and dispatches layouts to their screen controllers. */
 public class MainActivity extends AppCompatActivity implements ScreenHost {
@@ -71,6 +72,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         } else {
             showScreen(Screen.PROFILE_SETUP, false);
         }
+        //MapCoordinateTest.runTest();
     }
 
     private void initializeScreens() {

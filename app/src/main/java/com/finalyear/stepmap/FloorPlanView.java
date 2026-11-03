@@ -8,6 +8,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.PointF;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -15,11 +16,16 @@ import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.ViewParent;
+import com.finalyear.stepmap.model.MapCoordinate;
+import com.finalyear.stepmap.model.MapMetadata;
+import com.finalyear.stepmap.utils.MapCoordinateTransformer;
 
 public class FloorPlanView extends View {
 
     private static final String TAG = "FloorPlanView";
-    private static final float GRID_SPACING = 100f;
+    private static final float GRID_SPACING_ORIGINAL = 200f;
+    private static final float ORIGINAL_IMAGE_WIDTH = 6069f;
+    private static final float ORIGINAL_IMAGE_HEIGHT = 4233f;
     private static final float MAX_ZOOM = 5f;
 
     private Bitmap floorPlan;
@@ -29,6 +35,8 @@ public class FloorPlanView extends View {
     private final Matrix imageMatrix = new Matrix();
     private final RectF imageBounds = new RectF();
     private final RectF viewportBounds = new RectF();
+    private MapMetadata mapMetadata;
+    private MapCoordinateTransformer coordinateTransformer;
 
     private ScaleGestureDetector scaleDetector;
 
@@ -47,6 +55,15 @@ public class FloorPlanView extends View {
         gridPaint.setColor(Color.GRAY);
         gridPaint.setStrokeWidth(1f);
         gridPaint.setAlpha(120);
+
+        // Initialize
+        mapMetadata = new MapMetadata(
+                ORIGINAL_IMAGE_WIDTH,
+                ORIGINAL_IMAGE_HEIGHT,
+                0.054834,
+                false
+        );
+        coordinateTransformer = new MapCoordinateTransformer(mapMetadata);
 
         scaleDetector = new ScaleGestureDetector(
                 context,
@@ -188,24 +205,47 @@ public class FloorPlanView extends View {
         canvas.save();
         canvas.concat(imageMatrix);
 
-        for (float x = 0; x <= floorPlan.getWidth(); x += GRID_SPACING) {
-            canvas.drawLine(
-                    x, 0,
-                    x, floorPlan.getHeight(),
-                    gridPaint
-            );
-        }
+        // Convert original-image grid spacing to bitmap coordinates.
+        float gridSpacingX = GRID_SPACING_ORIGINAL
+                * floorPlan.getWidth() / ORIGINAL_IMAGE_WIDTH;
 
-        for (float y = 0; y <= floorPlan.getHeight(); y += GRID_SPACING) {
-            canvas.drawLine(
-                    0, y,
-                    floorPlan.getWidth(), y,
-                    gridPaint
-            );
-        }
+        float gridSpacingY = GRID_SPACING_ORIGINAL
+                * floorPlan.getHeight() / ORIGINAL_IMAGE_HEIGHT;
+
+    // Draw vertical grid lines.
+            for (float x = 0; x <= floorPlan.getWidth(); x += gridSpacingX) {
+                canvas.drawLine(
+                        x, 0,
+                        x, floorPlan.getHeight(),
+                        gridPaint
+                );
+            }
+
+    // Draw horizontal grid lines.
+            for (float y = 0; y <= floorPlan.getHeight(); y += gridSpacingY) {
+                canvas.drawLine(
+                        0, y,
+                        floorPlan.getWidth(), y,
+                        gridPaint
+                );
+            }
 
         canvas.restore();
         canvas.restore();
+    }
+
+    public PointF getBitmapPosition(MapCoordinate coordinate) {
+
+        if (floorPlan == null || coordinateTransformer == null) {
+            return null;
+        }
+
+        return coordinateTransformer.originalToBitmap(
+                coordinate.getXCoord(),
+                coordinate.getYCoord(),
+                floorPlan.getWidth(),
+                floorPlan.getHeight()
+        );
     }
 
     @Override
