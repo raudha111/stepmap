@@ -34,6 +34,25 @@ public final class NodeRepository {
                 .add(node);
     }
 
+    public void updateNode(String floorKey, Node updatedNode) {
+
+        List<Node> nodes = nodesByFloor.get(floorKey);
+
+        if (nodes == null) {
+            return;
+        }
+
+        for (int i = 0; i < nodes.size(); i++) {
+
+            if (nodes.get(i).getNodeId()
+                    .equals(updatedNode.getNodeId())) {
+
+                nodes.set(i, updatedNode);
+                return;
+            }
+        }
+    }
+
     // Remove a node using its ID.
     public void removeNode(String floorKey, String nodeId) {
         List<Node> nodes = nodesByFloor.get(floorKey);

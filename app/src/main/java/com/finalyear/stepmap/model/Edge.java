@@ -1,5 +1,7 @@
 package com.finalyear.stepmap.model;
 
+// Model class for the individual edges for the Dijkstra's weight
+
 public class Edge {
     public String edgeId;
     public double edgeWeight;

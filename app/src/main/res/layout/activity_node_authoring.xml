@@ -33,7 +33,7 @@
                 style="@style/ScreenTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Node authoring" />
+                android:text="Step 1: Place Entrance" />
 
             <TextView
                 android:id="@+id/authoring_floor_context"
@@ -47,6 +47,7 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Main content -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -64,7 +65,7 @@
             <!-- Floor plan -->
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="360dp"
+                android:layout_height="300dp"
                 android:layout_marginTop="8dp">
 
                 <com.finalyear.stepmap.FloorPlanView
@@ -115,6 +116,22 @@
                         android:layout_marginTop="12dp"
                         android:text="No position selected" />
 
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/node_name_layout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:hint="Node name">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/node_name_input"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textCapSentences"
+                            android:maxLines="1" />
+
+                    </com.google.android.material.textfield.TextInputLayout>
+
                     <View
                         style="@style/Divider"
                         android:layout_marginVertical="16dp" />
@@ -142,12 +159,12 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/delete_node_button"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:layout_marginTop="8dp"
                         android:enabled="false"
-                        android:text="Delete selected node"
-                        style="@style/Widget.Material3.Button.OutlinedButton" />
+                        android:text="Delete selected node" />
 
                     <TextView
                         android:id="@+id/saved_node_count"
@@ -162,5 +179,22 @@
 
         </LinearLayout>
     </ScrollView>
+
+    <!-- Bottom navigation -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end|center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/next_step_button"
+            android:layout_width="wrap_content"
+            android:layout_height="50dp"
+            android:text="Step 2"
+            app:iconGravity="textEnd" />
+
+    </LinearLayout>
 
 </LinearLayout>

@@ -10,13 +10,17 @@ import com.finalyear.stepmap.FloorPlanView;
 import com.finalyear.stepmap.R;
 import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.data.NodeRepository;
+import com.finalyear.stepmap.data.WalkPathRepository;
 import com.finalyear.stepmap.dialogs.DialogManager;
 import com.finalyear.stepmap.model.Building;
 import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.model.Node;
+import com.finalyear.stepmap.model.WalkablePath;
+import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.state.AppState;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +31,7 @@ public final class NodeAuthoringScreen {
     private final Activity activity;
     private final AppState state;
     private final NodeRepository nodeRepository;
+    private final WalkPathRepository walkPathRepository;
     private final DialogManager dialogs;
     private final ScreenHost host;
 
@@ -38,6 +43,7 @@ public final class NodeAuthoringScreen {
     private TextView coordinatePreview;
     private TextView savedNodeCount;
     private Spinner nodeTypeSpinner;
+    private TextInputEditText nodeNameInput;
 
     private MapCoordinate pendingCoordinate;
     private boolean placementEnabled = false;
@@ -55,13 +61,14 @@ public final class NodeAuthoringScreen {
     public NodeAuthoringScreen(
             Activity activity,
             AppState state,
-            NodeRepository nodeRepository,
+            NodeRepository nodeRepository, WalkPathRepository walkPathRepository,
             DialogManager dialogs,
             ScreenHost host
     ) {
         this.activity = activity;
         this.state = state;
         this.nodeRepository = nodeRepository;
+        this.walkPathRepository = walkPathRepository;
         this.dialogs = dialogs;
         this.host = host;
     }
@@ -77,6 +84,7 @@ public final class NodeAuthoringScreen {
         coordinatePreview = activity.findViewById(R.id.coordinate_preview);
         savedNodeCount = activity.findViewById(R.id.saved_node_count);
         nodeTypeSpinner = activity.findViewById(R.id.node_type_spinner);
+        nodeNameInput = activity.findViewById(R.id.node_name_input);
 
         // Back button.
         activity.findViewById(R.id.back_button)
@@ -159,6 +167,8 @@ public final class NodeAuthoringScreen {
             pendingCoordinate = coordinate;
             selectedNode = null;
 
+            nodeNameInput.setText("");
+
             deleteButton.setEnabled(false);
             saveButton.setEnabled(true);
 
@@ -178,13 +188,19 @@ public final class NodeAuthoringScreen {
             selectedNode = node;
             pendingCoordinate = null;
 
-            saveButton.setEnabled(false);
+            saveButton.setEnabled(true);
             deleteButton.setEnabled(true);
 
             coordinatePreview.setText(
-                    "Selected node: " + node.getNodeId()
+                    "Selected node: " + node.getName()
                             + " (" + node.getNodeType() + ")"
             );
+            nodeNameInput.setText(node.getName());
+            int typePosition = adapter.getPosition(node.getNodeType());
+
+            if (typePosition >= 0) {
+                nodeTypeSpinner.setSelection(typePosition);
+            }
 
             refreshMapMarkers();
         });
@@ -196,6 +212,20 @@ public final class NodeAuthoringScreen {
 
             floorPlanView.setNodePlacementEnabled(placementEnabled);
 
+            // Remove an unsaved marker when placement mode is disabled.
+            if (!placementEnabled) {
+
+                pendingCoordinate = null;
+                selectedNode = null;
+
+                saveButton.setEnabled(false);
+                deleteButton.setEnabled(false);
+
+                coordinatePreview.setText("No position selected");
+
+                refreshMapMarkers();
+            }
+
             placementButton.setText(
                     placementEnabled
                             ? "Disable placement mode"
@@ -204,38 +234,82 @@ public final class NodeAuthoringScreen {
         });
 
         // Save the pending position as a node.
+        // Save a new node or update an existing node.
         saveButton.setOnClickListener(v -> {
 
-            if (pendingCoordinate == null) {
-                dialogs.showError(
-                        "No position selected",
-                        "Tap a position on the floor plan first."
-                );
+            String nodeName = nodeNameInput.getText()
+                    .toString()
+                    .trim();
+
+            if (nodeName.isEmpty()) {
+                nodeNameInput.setError("Please enter a node name");
                 return;
             }
-
-            String nodeId = generateNodeId(existingNodes);
 
             String nodeType =
                     nodeTypeSpinner.getSelectedItem().toString();
 
-            Node node = new Node(
-                    nodeId,
-                    pendingCoordinate,
-                    nodeType,
-                    currentFloorKey
-            );
+            // UPDATE EXISTING NODE
+            if (selectedNode != null) {
 
-            nodeRepository.addNode(currentFloorKey, node);
-            existingNodes.add(node);
+                Node updatedNode = new Node(
+                        selectedNode.getNodeId(),
+                        nodeName,
+                        selectedNode.getCoordinate(),
+                        nodeType,
+                        selectedNode.getFloorId()
+                );
 
-            pendingCoordinate = null;
-            selectedNode = null;
+                nodeRepository.updateNode(
+                        currentFloorKey,
+                        updatedNode
+                );
+
+                int index = existingNodes.indexOf(selectedNode);
+
+                if (index >= 0) {
+                    existingNodes.set(index, updatedNode);
+                }
+
+                selectedNode = null;
+
+                coordinatePreview.setText("Node updated");
+
+            }
+
+            // CREATE NEW NODE
+            else if (pendingCoordinate != null) {
+
+                String nodeId = generateNodeId(existingNodes);
+
+                Node node = new Node(
+                        nodeId,
+                        nodeName,
+                        pendingCoordinate,
+                        nodeType,
+                        currentFloorKey
+                );
+
+                nodeRepository.addNode(currentFloorKey, node);
+                existingNodes.add(node);
+
+                pendingCoordinate = null;
+
+                coordinatePreview.setText("Node saved");
+            }
+
+            else {
+                dialogs.showError(
+                        "No node selected",
+                        "Select an existing node or choose a new position."
+                );
+                return;
+            }
+
+            nodeNameInput.setText("");
 
             saveButton.setEnabled(false);
             deleteButton.setEnabled(false);
-
-            coordinatePreview.setText("No position selected");
 
             refreshMapMarkers();
             updateNodeCount();
@@ -253,10 +327,16 @@ public final class NodeAuthoringScreen {
                     selectedNode.getNodeId()
             );
 
+            walkPathRepository.removePathsContainingNode(
+                    currentFloorKey,
+                    selectedNode.getNodeId()
+            );
+
             existingNodes.remove(selectedNode);
 
             selectedNode = null;
             pendingCoordinate = null;
+            nodeNameInput.setText("");
 
             deleteButton.setEnabled(false);
             saveButton.setEnabled(false);
@@ -266,6 +346,12 @@ public final class NodeAuthoringScreen {
             refreshMapMarkers();
             updateNodeCount();
         });
+
+        activity.findViewById(R.id.next_step_button)
+                .setOnClickListener(v -> {
+                    floorPlanView.setNodePlacementEnabled(false);
+                    host.showScreen(Screen.WALK_AUTHORING, true);
+                });
     }
 
     private void refreshMapMarkers() {
@@ -286,6 +372,34 @@ public final class NodeAuthoringScreen {
         }
 
         floorPlanView.setNodes(visibleNodes);
+
+        // Reload saved paths.
+        List<List<Node>> savedPathSegments = new ArrayList<>();
+
+        List<WalkablePath> savedPaths =
+                walkPathRepository.getPaths(currentFloorKey);
+
+        for (WalkablePath savedPath : savedPaths) {
+
+            List<Node> segment = new ArrayList<>();
+
+            for (String nodeId : savedPath.getNodeIds()) {
+
+                for (Node node : existingNodes) {
+
+                    if (node.getNodeId().equals(nodeId)) {
+                        segment.add(node);
+                        break;
+                    }
+                }
+            }
+
+            if (segment.size() >= 2) {
+                savedPathSegments.add(segment);
+            }
+        }
+
+        floorPlanView.setSavedPathSegments(savedPathSegments);
     }
 
     private String getCurrentFloorKey() {

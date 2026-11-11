@@ -11,6 +11,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.finalyear.stepmap.data.BuildingRepository;
 import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.data.ProfileRepository;
+import com.finalyear.stepmap.data.WalkPathRepository;
 import com.finalyear.stepmap.dialogs.DialogManager;
 import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.navigation.ScreenNavigator;
@@ -23,6 +24,7 @@ import com.finalyear.stepmap.screens.ProfileScreen;
 import com.finalyear.stepmap.screens.ProfileSetupScreen;
 import com.finalyear.stepmap.screens.ScreenHost;
 import com.finalyear.stepmap.screens.SearchScreen;
+import com.finalyear.stepmap.screens.WalkPathAuthoringScreen;
 import com.finalyear.stepmap.state.AppState;
 import com.finalyear.stepmap.data.NodeRepository;
 import com.finalyear.stepmap.screens.NodeAuthoringScreen;
@@ -35,6 +37,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
 
     private MapRepository mapRepository;
     private NodeRepository nodeRepository;
+    private WalkPathRepository walkPathRepository;
     private BuildingRepository buildingRepository;
     private ProfileRepository profileRepository;
     private DialogManager dialogManager;
@@ -48,6 +51,8 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private ProfileDetailsScreen profileDetailsScreen;
     private ProfileSetupScreen profileSetupScreen;
     private NodeAuthoringScreen nodeAuthoringScreen;
+    private WalkPathAuthoringScreen walkPathAuthoringScreen;
+
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -59,6 +64,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         mapRepository = new MapRepository();
         buildingRepository = new BuildingRepository();
         nodeRepository = new NodeRepository();
+        walkPathRepository = new WalkPathRepository();
         dialogManager = new DialogManager(this);
 
         if (savedInstanceState != null && savedInstanceState.containsKey("screen")) {
@@ -91,7 +97,9 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         profileDetailsScreen = new ProfileDetailsScreen(this, profileRepository, dialogManager, this);
         profileSetupScreen = new ProfileSetupScreen(this, appState, profileRepository,
                 screenNavigator, dialogManager, this);
-        nodeAuthoringScreen = new NodeAuthoringScreen(this, appState, nodeRepository, dialogManager, this
+        nodeAuthoringScreen = new NodeAuthoringScreen(this, appState, nodeRepository, walkPathRepository, dialogManager, this
+        );
+        walkPathAuthoringScreen = new WalkPathAuthoringScreen(this, appState, nodeRepository, walkPathRepository, dialogManager, this
         );
     }
 
@@ -128,6 +136,10 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
             case NODE_AUTHORING:
                 setContentView(R.layout.activity_node_authoring);
                 nodeAuthoringScreen.bind();
+                break;
+            case WALK_AUTHORING:
+                setContentView(R.layout.activity_walkpath_authoring);
+                walkPathAuthoringScreen.bind();
                 break;
             case NAVIGATION:
                 setContentView(R.layout.activity_navigation);

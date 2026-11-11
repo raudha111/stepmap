@@ -39,7 +39,10 @@ public class FloorPlanView extends View {
     private Paint gridPaint;
     private Paint nodeFillPaint;
     private Paint nodeOutlinePaint;
+    private Paint pathLinePaint;
 
+    private final List<Node> pathNodes = new ArrayList<>();
+    private final List<List<Node>> savedPathSegments = new ArrayList<>();
     private final List<Node> nodes = new ArrayList<>();
 
     private final Matrix imageMatrix = new Matrix();
@@ -97,6 +100,32 @@ public class FloorPlanView extends View {
         invalidate();
     }
 
+    public void setPathNodes(List<Node> pathNodes) {
+
+        this.pathNodes.clear();
+
+        if (pathNodes != null) {
+            this.pathNodes.addAll(pathNodes);
+        }
+
+        invalidate();
+    }
+
+    public void setSavedPathSegments(List<List<Node>> paths) {
+
+        savedPathSegments.clear();
+
+        if (paths != null) {
+            for (List<Node> path : paths) {
+                if (path != null && !path.isEmpty()) {
+                    savedPathSegments.add(new ArrayList<>(path));
+                }
+            }
+        }
+
+        invalidate();
+    }
+
     private Node findNodeAt(float touchX, float touchY) {
 
         float hitRadius = 28f * getResources()
@@ -112,6 +141,11 @@ public class FloorPlanView extends View {
             }
 
             PointF bitmapPosition = getBitmapPosition(node.getCoordinate());
+
+            // Null safety
+            if (bitmapPosition == null) {
+                continue;
+            }
 
             float[] screenPosition = {
                     bitmapPosition.x,
@@ -157,6 +191,13 @@ public class FloorPlanView extends View {
         nodeOutlinePaint.setColor(Color.WHITE);
         nodeOutlinePaint.setStyle(Paint.Style.STROKE);
         nodeOutlinePaint.setStrokeWidth(2f * density);
+
+        pathLinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        pathLinePaint.setColor(Color.rgb(74, 144, 226));
+        pathLinePaint.setStyle(Paint.Style.STROKE);
+        pathLinePaint.setStrokeWidth(4f * density);
+        pathLinePaint.setStrokeCap(Paint.Cap.ROUND);
+        pathLinePaint.setStrokeJoin(Paint.Join.ROUND);
 
         mapMetadata = new MapMetadata(
                 ORIGINAL_IMAGE_WIDTH,
@@ -331,8 +372,10 @@ public class FloorPlanView extends View {
 
         canvas.restore();
 
-        // Draw markers in screen coordinates.
-        // Their positions follow the map, but their sizes stay constant.
+        // Draw path lines first so node markers appear above them.
+        drawPathLines(canvas);
+
+        // Draw node markers in screen coordinates.
         drawNodeMarkers(canvas);
 
         canvas.restore();
@@ -349,6 +392,63 @@ public class FloorPlanView extends View {
                 floorPlan.getWidth(),
                 floorPlan.getHeight()
         );
+    }
+
+    private void drawPathLines(Canvas canvas) {
+
+        // Draw every previously saved path.
+        for (List<Node> path : savedPathSegments) {
+            drawPathSegment(canvas, path);
+        }
+
+        // Draw the path currently being created.
+        drawPathSegment(canvas, pathNodes);
+    }
+
+    private void drawPathSegment(Canvas canvas, List<Node> path) {
+
+        if (path == null || path.size() < 2) {
+            return;
+        }
+
+        for (int i = 0; i < path.size() - 1; i++) {
+
+            Node startNode = path.get(i);
+            Node endNode = path.get(i + 1);
+
+            if (startNode == null || endNode == null
+                    || startNode.getCoordinate() == null
+                    || endNode.getCoordinate() == null) {
+                continue;
+            }
+
+            PointF startPosition = getBitmapPosition(
+                    startNode.getCoordinate()
+            );
+
+            PointF endPosition = getBitmapPosition(
+                    endNode.getCoordinate()
+            );
+
+            if (startPosition == null || endPosition == null) {
+                continue;
+            }
+
+            float[] points = {
+                    startPosition.x, startPosition.y,
+                    endPosition.x, endPosition.y
+            };
+
+            imageMatrix.mapPoints(points);
+
+            canvas.drawLine(
+                    points[0],
+                    points[1],
+                    points[2],
+                    points[3],
+                    pathLinePaint
+            );
+        }
     }
 
     private void drawNodeMarkers(Canvas canvas) {
@@ -395,9 +495,17 @@ public class FloorPlanView extends View {
             );
 
             // Use orange for the pending marker and purple for saved nodes.
+            // Pending = orange, selected path node = blue, saved node = purple.
             if ("__PENDING__".equals(node.getNodeId())) {
+
                 nodeFillPaint.setColor(Color.rgb(255, 152, 0));
+
+            } else if (isNodeInPath(node)) {
+
+                nodeFillPaint.setColor(Color.rgb(74, 144, 226));
+
             } else {
+
                 nodeFillPaint.setColor(Color.rgb(112, 67, 225));
             }
 
@@ -417,6 +525,36 @@ public class FloorPlanView extends View {
                     nodeFillPaint
             );
         }
+    }
+
+    private boolean isNodeInPath(Node node) {
+
+        if (node == null) {
+            return false;
+        }
+
+        // Check the currently selected path.
+        for (Node pathNode : pathNodes) {
+
+            if (pathNode != null
+                    && pathNode.getNodeId().equals(node.getNodeId())) {
+                return true;
+            }
+        }
+
+        // Check all previously saved paths.
+        for (List<Node> savedPath : savedPathSegments) {
+
+            for (Node pathNode : savedPath) {
+
+                if (pathNode != null
+                        && pathNode.getNodeId().equals(node.getNodeId())) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     public MapCoordinate screenToOriginal(float screenX, float screenY) {
