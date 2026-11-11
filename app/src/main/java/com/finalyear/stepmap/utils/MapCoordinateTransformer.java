@@ -2,6 +2,7 @@ package com.finalyear.stepmap.utils;
 
 import android.graphics.PointF;
 
+import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.model.MapMetadata;
 
 public class MapCoordinateTransformer {
@@ -46,5 +47,21 @@ public class MapCoordinateTransformer {
         );
 
         return new PointF(originalX, originalY);
+    }
+
+    // Convert decoded bitmap coordinates to original PNG coordinates.
+    public MapCoordinate bitmapToOriginalCoordinate(
+            float bitmapX,
+            float bitmapY,
+            int bitmapWidth,
+            int bitmapHeight
+    ) {
+        double originalX =
+                bitmapX * metadata.getImageWidth() / bitmapWidth;
+
+        double originalY =
+                bitmapY * metadata.getImageHeight() / bitmapHeight;
+
+        return new MapCoordinate(originalX, originalY);
     }
 }

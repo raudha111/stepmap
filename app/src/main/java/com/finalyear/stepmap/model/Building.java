@@ -28,7 +28,6 @@ public final class Building {
         this.demo = demo;
         this.restricted = restricted;
     }
-
     // Getters
     public String getBuildId() {
         return buildId;

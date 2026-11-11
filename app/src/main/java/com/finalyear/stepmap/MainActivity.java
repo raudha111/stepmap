@@ -24,6 +24,8 @@ import com.finalyear.stepmap.screens.ProfileSetupScreen;
 import com.finalyear.stepmap.screens.ScreenHost;
 import com.finalyear.stepmap.screens.SearchScreen;
 import com.finalyear.stepmap.state.AppState;
+import com.finalyear.stepmap.data.NodeRepository;
+import com.finalyear.stepmap.screens.NodeAuthoringScreen;
 import android.graphics.PointF;
 
 /** Owns the Activity lifecycle and dispatches layouts to their screen controllers. */
@@ -32,6 +34,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private final ScreenNavigator screenNavigator = new ScreenNavigator();
 
     private MapRepository mapRepository;
+    private NodeRepository nodeRepository;
     private BuildingRepository buildingRepository;
     private ProfileRepository profileRepository;
     private DialogManager dialogManager;
@@ -44,6 +47,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private ProfileScreen profileScreen;
     private ProfileDetailsScreen profileDetailsScreen;
     private ProfileSetupScreen profileSetupScreen;
+    private NodeAuthoringScreen nodeAuthoringScreen;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -54,6 +58,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
 
         mapRepository = new MapRepository();
         buildingRepository = new BuildingRepository();
+        nodeRepository = new NodeRepository();
         dialogManager = new DialogManager(this);
 
         if (savedInstanceState != null && savedInstanceState.containsKey("screen")) {
@@ -86,6 +91,8 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         profileDetailsScreen = new ProfileDetailsScreen(this, profileRepository, dialogManager, this);
         profileSetupScreen = new ProfileSetupScreen(this, appState, profileRepository,
                 screenNavigator, dialogManager, this);
+        nodeAuthoringScreen = new NodeAuthoringScreen(this, appState, nodeRepository, dialogManager, this
+        );
     }
 
     @Override
@@ -117,6 +124,10 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
             case SEARCH:
                 setContentView(R.layout.activity_search);
                 searchScreen.bind();
+                break;
+            case NODE_AUTHORING:
+                setContentView(R.layout.activity_node_authoring);
+                nodeAuthoringScreen.bind();
                 break;
             case NAVIGATION:
                 setContentView(R.layout.activity_navigation);

@@ -43,6 +43,17 @@
                 android:maxLines="1"
                 android:text="Building · Floor" />
         </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/node_authoring_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Open node authoring"
+            android:padding="12dp"
+            android:src="@android:drawable/ic_menu_manage"
+            app:tint="@color/text_primary" />
+
     </LinearLayout>
 
     <ScrollView
