@@ -5,10 +5,15 @@ import android.app.Activity;
 import android.view.View;
 import android.widget.TextView;
 
+import com.finalyear.stepmap.FloorPlanView;
 import com.finalyear.stepmap.R;
 import com.finalyear.stepmap.data.MapRepository;
+import com.finalyear.stepmap.data.NodeRepository;
+import com.finalyear.stepmap.data.WalkPathRepository;
 import com.finalyear.stepmap.dialogs.DialogManager;
 import com.finalyear.stepmap.model.Building;
+import com.finalyear.stepmap.model.Node;
+import com.finalyear.stepmap.model.WalkablePath;
 import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.state.AppState;
 import com.finalyear.stepmap.utils.InputUtils;
@@ -16,21 +21,32 @@ import com.finalyear.stepmap.utils.InputUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class SearchScreen {
 
     private final Activity activity;
     private final AppState state;
+    private final NodeRepository nodeRepository;
+    private final WalkPathRepository walkPathRepository;
     private final DialogManager dialogs;
     private final ScreenHost host;
+
+    private FloorPlanView floorPlanView;
 
     public SearchScreen(
             Activity activity,
             AppState state,
+            NodeRepository nodeRepository,
+            WalkPathRepository walkPathRepository,
             DialogManager dialogs,
             ScreenHost host
     ) {
         this.activity = activity;
         this.state = state;
+        this.nodeRepository = nodeRepository;
+        this.walkPathRepository = walkPathRepository;
         this.dialogs = dialogs;
         this.host = host;
     }
@@ -58,6 +74,12 @@ public final class SearchScreen {
                         + " · Floor " + floor
         );
 
+        // Floor plan view
+        floorPlanView = activity.findViewById(R.id.floorPlanView);
+
+        // Load saved nodes and paths for the selected floor.
+        loadFloorData(building, floor);
+
         // Floor plan status
         TextView mapStatus =
                 activity.findViewById(R.id.floor_plan_status);
@@ -83,8 +105,7 @@ public final class SearchScreen {
         activity.findViewById(R.id.select_start_node)
                 .setOnClickListener(v -> dialogs.showError(
                         "Starting nodes unavailable",
-                        "No verified walkable-node data is included for this floor. "
-                                + "A starting node cannot be selected yet."
+                        "Starting node selection has not been implemented yet."
                 ));
 
         // Destination input
@@ -131,5 +152,55 @@ public final class SearchScreen {
 
             host.showScreen(Screen.NAVIGATION, true);
         });
+    }
+
+    private void loadFloorData(Building building, String floor) {
+
+        // Clear the map if no building or floor is selected.
+        if (building == null || floor == null || floor.isEmpty()) {
+            floorPlanView.setNodes(null);
+            floorPlanView.setSavedPathSegments(null);
+            return;
+        }
+
+        // Use the same floor key as both authoring screens.
+        String floorKey = building.getBuildId() + "-" + floor;
+
+        // Retrieve saved nodes.
+        List<Node> nodes =
+                nodeRepository.getNodes(floorKey);
+
+        // Display saved node markers.
+        floorPlanView.setNodes(nodes);
+
+        // Retrieve saved paths.
+        List<WalkablePath> savedPaths =
+                walkPathRepository.getPaths(floorKey);
+
+        // Convert path node IDs into actual Node objects.
+        List<List<Node>> savedPathSegments = new ArrayList<>();
+
+        for (WalkablePath savedPath : savedPaths) {
+
+            List<Node> segment = new ArrayList<>();
+
+            for (String nodeId : savedPath.getNodeIds()) {
+
+                for (Node node : nodes) {
+
+                    if (node.getNodeId().equals(nodeId)) {
+                        segment.add(node);
+                        break;
+                    }
+                }
+            }
+
+            if (segment.size() >= 2) {
+                savedPathSegments.add(segment);
+            }
+        }
+
+        // Display saved walking paths.
+        floorPlanView.setSavedPathSegments(savedPathSegments);
     }
 }

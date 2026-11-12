@@ -91,7 +91,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 buildingRepository, dialogManager, this);
         homeScreen = new HomeScreen(this, buildingScreen, this);
         floorScreen = new FloorScreen(this, appState, dialogManager, this);
-        searchScreen = new SearchScreen(this, appState, dialogManager, this);
+        searchScreen = new SearchScreen(this, appState, nodeRepository, walkPathRepository, dialogManager, this);
         navigationScreen = new NavigationScreen(this, appState, dialogManager, this);
         profileScreen = new ProfileScreen(this, profileRepository, this);
         profileDetailsScreen = new ProfileDetailsScreen(this, profileRepository, dialogManager, this);
