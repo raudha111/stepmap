@@ -13,6 +13,7 @@ import com.finalyear.stepmap.map.FloorPlanRenderer;
 import com.finalyear.stepmap.map.NodePlacementController;
 import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.model.Node;
+import com.finalyear.stepmap.model.MapMetadata;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -195,6 +196,10 @@ public class FloorPlanView extends View {
 
     public PointF getBitmapPosition(MapCoordinate coordinate) {
         return renderer.getBitmapPosition(coordinate);
+    }
+
+    public MapMetadata getMapMetadata() {
+        return renderer.getMapMetadata();
     }
 
     public MapCoordinate screenToOriginal(float screenX, float screenY) {

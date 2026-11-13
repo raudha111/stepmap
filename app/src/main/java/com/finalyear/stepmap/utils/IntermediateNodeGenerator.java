@@ -7,7 +7,7 @@ import java.util.List;
 
 public class IntermediateNodeGenerator {
 
-    private static final double NODE_SPACING_METRES = 2.0;
+    private static final double NODE_SPACING_METRES = 5.0;
 
     private final double metresPerPixel;
 
