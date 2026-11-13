@@ -99,7 +99,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="5dp"
-                        android:text="Tap the saved nodes in walking order. Lines will connect each selected node." />
+                        android:text="Tap saved nodes in walking order. Selected nodes get an amber ring and lines connect them." />
 
                     <View
                         style="@style/Divider"
@@ -216,7 +216,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:text="Tap two nodes that are directly connected by a saved path." />
+                            android:text="Tap two nodes that are directly connected by a saved path. Both selections get an amber ring." />
 
                         <TextView
                             android:id="@+id/selected_connection_preview"

@@ -16,51 +16,104 @@ import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.model.Node;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
-/** Main floor plan view; coordinates lifecycle, public API, and its map helpers. */
+/**
+ * Main floor plan view; coordinates lifecycle, public API, and its map helpers.
+ */
 public class FloorPlanView extends View {
+
     private static final String TAG = "FloorPlanView";
 
     private final FloorPlanRenderer renderer;
     private final FloorPlanGestureHandler gestureHandler;
     private final NodePlacementController placementController;
+
     private final List<Node> pathNodes = new ArrayList<>();
     private final List<List<Node>> savedPathSegments = new ArrayList<>();
+    private final Set<String> highlightedNodeIds = new LinkedHashSet<>();
+
+    private String searchResultNodeId;
     private Node userPosition;
 
     private OnNodePlacedListener nodePlacedListener;
     private OnNodeSelectedListener nodeSelectedListener;
     private OnUserPositionPlacedListener userPositionPlacedListener;
 
-    public interface OnNodePlacedListener { void onNodePlaced(MapCoordinate coordinate); }
-    public interface OnNodeSelectedListener { void onNodeSelected(Node node); }
-    public interface OnUserPositionPlacedListener { void onUserPositionPlaced(MapCoordinate coordinate); }
+    public interface OnNodePlacedListener {
+        void onNodePlaced(MapCoordinate coordinate);
+    }
+
+    public interface OnNodeSelectedListener {
+        void onNodeSelected(Node node);
+    }
+
+    public interface OnUserPositionPlacedListener {
+        void onUserPositionPlaced(MapCoordinate coordinate);
+    }
 
     public FloorPlanView(Context context, AttributeSet attrs) {
         super(context, attrs);
+
         renderer = new FloorPlanRenderer(context);
         placementController = new NodePlacementController(renderer, getResources());
         placementController.setListener(new NodePlacementController.Listener() {
-            @Override public void onNodeSelected(Node node) {
-                if (nodeSelectedListener != null) nodeSelectedListener.onNodeSelected(node);
+            @Override
+            public void onNodeSelected(Node node) {
+                if (nodeSelectedListener != null) {
+                    nodeSelectedListener.onNodeSelected(node);
+                }
             }
-            @Override public void onNodePlaced(MapCoordinate coordinate) {
-                if (nodePlacedListener != null) nodePlacedListener.onNodePlaced(coordinate);
+
+            @Override
+            public void onNodePlaced(MapCoordinate coordinate) {
+                if (nodePlacedListener != null) {
+                    nodePlacedListener.onNodePlaced(coordinate);
+                }
             }
-            @Override public void onUserPositionPlaced(MapCoordinate coordinate) {
-                if (userPositionPlacedListener != null) userPositionPlacedListener.onUserPositionPlaced(coordinate);
+
+            @Override
+            public void onUserPositionPlaced(MapCoordinate coordinate) {
+                if (userPositionPlacedListener != null) {
+                    userPositionPlacedListener.onUserPositionPlaced(coordinate);
+                }
             }
         });
-        gestureHandler = new FloorPlanGestureHandler(context, this, renderer.getFloorPlan());
+        gestureHandler = new FloorPlanGestureHandler(
+                context,
+                this,
+                renderer.getFloorPlan()
+        );
     }
 
-    public void setOnNodePlacedListener(OnNodePlacedListener listener) { nodePlacedListener = listener; }
-    public void setOnNodeSelectedListener(OnNodeSelectedListener listener) { nodeSelectedListener = listener; }
-    public void setOnUserPositionPlacedListener(OnUserPositionPlacedListener listener) { userPositionPlacedListener = listener; }
-    public void setUserPositionPlacementEnabled(boolean enabled) { placementController.setUserPositionPlacementEnabled(enabled); }
-    public void setUserPosition(Node userPosition) { this.userPosition = userPosition; invalidate(); }
-    public void setNodePlacementEnabled(boolean enabled) { placementController.setNodePlacementEnabled(enabled); }
+    public void setOnNodePlacedListener(OnNodePlacedListener listener) {
+        nodePlacedListener = listener;
+    }
+
+    public void setOnNodeSelectedListener(OnNodeSelectedListener listener) {
+        nodeSelectedListener = listener;
+    }
+
+    public void setOnUserPositionPlacedListener(
+            OnUserPositionPlacedListener listener
+    ) {
+        userPositionPlacedListener = listener;
+    }
+
+    public void setUserPositionPlacementEnabled(boolean enabled) {
+        placementController.setUserPositionPlacementEnabled(enabled);
+    }
+
+    public void setUserPosition(Node userPosition) {
+        this.userPosition = userPosition;
+        invalidate();
+    }
+
+    public void setNodePlacementEnabled(boolean enabled) {
+        placementController.setNodePlacementEnabled(enabled);
+    }
 
     public void setNodes(List<Node> nodes) {
         placementController.setNodes(nodes);
@@ -69,16 +122,76 @@ public class FloorPlanView extends View {
 
     public void setPathNodes(List<Node> pathNodes) {
         this.pathNodes.clear();
-        if (pathNodes != null) this.pathNodes.addAll(pathNodes);
+
+        if (pathNodes != null) {
+            this.pathNodes.addAll(pathNodes);
+        }
+
         invalidate();
     }
 
     public void setSavedPathSegments(List<List<Node>> paths) {
         savedPathSegments.clear();
-        if (paths != null)
-            for (List<Node> path : paths)
-                if (path != null && !path.isEmpty()) savedPathSegments.add(new ArrayList<>(path));
+
+        if (paths != null) {
+            for (List<Node> path : paths) {
+                if (path != null && !path.isEmpty()) {
+                    savedPathSegments.add(new ArrayList<>(path));
+                }
+            }
+        }
+
         invalidate();
+    }
+
+    /**
+     * Highlights the supplied nodes with the shared selected-node ring style.
+     */
+    public void setHighlightedNodeIds(List<String> nodeIds) {
+        highlightedNodeIds.clear();
+
+        if (nodeIds != null) {
+            for (String nodeId : nodeIds) {
+                if (nodeId != null) {
+                    highlightedNodeIds.add(nodeId);
+                }
+            }
+        }
+
+        invalidate();
+    }
+
+    /**
+     * Highlights a search result independently from authoring selection.
+     */
+    public void setSearchResultNodeId(String nodeId) {
+        searchResultNodeId = nodeId;
+        invalidate();
+    }
+
+    public void clearSearchResultHighlight() {
+        setSearchResultNodeId(null);
+    }
+
+    /**
+     * Centers the existing node in the current map viewport when possible.
+     */
+    public void focusOnNode(Node node) {
+        if (node == null || node.getCoordinate() == null) {
+            return;
+        }
+
+        PointF bitmapPosition = renderer.getBitmapPosition(node.getCoordinate());
+        if (bitmapPosition == null) {
+            return;
+        }
+
+        gestureHandler.centerOnBitmapPosition(
+                renderer.getFloorPlan(),
+                bitmapPosition,
+                getWidth(),
+                getHeight()
+        );
     }
 
     public PointF getBitmapPosition(MapCoordinate coordinate) {
@@ -86,37 +199,70 @@ public class FloorPlanView extends View {
     }
 
     public MapCoordinate screenToOriginal(float screenX, float screenY) {
-        return renderer.screenToOriginal(screenX, screenY, gestureHandler.getImageMatrix());
+        return renderer.screenToOriginal(
+                screenX,
+                screenY,
+                gestureHandler.getImageMatrix()
+        );
     }
 
-    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        if (w == 0 || h == 0 || renderer.getFloorPlan() == null) return;
+
+        if (w == 0 || h == 0 || renderer.getFloorPlan() == null) {
+            return;
+        }
+
         gestureHandler.resetZoom(renderer.getFloorPlan(), w, h);
         invalidate();
     }
 
-    @Override protected void onDraw(Canvas canvas) {
+    @Override
+    protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        renderer.draw(canvas, getWidth(), getHeight(), gestureHandler.getImageMatrix(),
-                placementController.getNodes(), pathNodes, savedPathSegments, userPosition);
+
+        renderer.draw(
+                canvas,
+                getWidth(),
+                getHeight(),
+                gestureHandler.getImageMatrix(),
+                placementController.getNodes(),
+                pathNodes,
+                savedPathSegments,
+                userPosition,
+                highlightedNodeIds,
+                searchResultNodeId
+        );
     }
 
-    @Override public boolean dispatchTouchEvent(MotionEvent event) {
-        Log.d(TAG, "View dispatch: " + MotionEvent.actionToString(event.getActionMasked()));
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        Log.d(
+                TAG,
+                "View dispatch: "
+                        + MotionEvent.actionToString(event.getActionMasked())
+        );
         return super.dispatchTouchEvent(event);
     }
 
-    @Override public boolean onTouchEvent(MotionEvent event) {
-        return gestureHandler.onTouchEvent(event, renderer.getFloorPlan(), placementController);
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        return gestureHandler.onTouchEvent(
+                event,
+                renderer.getFloorPlan(),
+                placementController
+        );
     }
 
-    @Override public boolean performClick() {
+    @Override
+    public boolean performClick() {
         super.performClick();
         return true;
     }
 
-    @Override protected void onDetachedFromWindow() {
+    @Override
+    protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         renderer.release();
     }

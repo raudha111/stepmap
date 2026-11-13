@@ -104,6 +104,7 @@ public class WalkPathAuthoringScreen {
 
         activity.findViewById(R.id.back_button).setOnClickListener(v -> {
             floorPlanView.setPathNodes(null);
+            floorPlanView.setHighlightedNodeIds(null);
             host.navigateBack();
         });
 
@@ -149,6 +150,7 @@ public class WalkPathAuthoringScreen {
 
         floorPlanView.setNodes(existingNodes);
         floorPlanView.setPathNodes(selectedPathNodes);
+        floorPlanView.setHighlightedNodeIds(null);
         floorPlanView.setNodePlacementEnabled(false);
         floorPlanView.setOnNodeSelectedListener(this::selectNode);
 
@@ -310,12 +312,14 @@ public class WalkPathAuthoringScreen {
 
         // Hide the normal path preview while selecting a saved connection.
         floorPlanView.setPathNodes(null);
+        updateNodeHighlights();
     }
 
     private void exitConnectionEditMode() {
 
         connectionEditMode = false;
         selectedConnectionNodes.clear();
+        updateNodeHighlights();
 
         connectionEditPanel.setVisibility(View.GONE);
         editConnectionsButton.setVisibility(View.VISIBLE);
@@ -343,6 +347,7 @@ public class WalkPathAuthoringScreen {
 
         selectedConnectionNodes.add(node);
 
+        updateNodeHighlights();
         updateConnectionPreview();
     }
 
@@ -512,6 +517,18 @@ public class WalkPathAuthoringScreen {
         floorPlanView.setPathNodes(
                 connectionEditMode ? null : selectedPathNodes
         );
+        updateNodeHighlights();
+    }
+
+    private void updateNodeHighlights() {
+        List<Node> selectedNodes = connectionEditMode
+                ? selectedConnectionNodes
+                : selectedPathNodes;
+        List<String> selectedNodeIds = new ArrayList<>();
+        for (Node node : selectedNodes) {
+            selectedNodeIds.add(node.getNodeId());
+        }
+        floorPlanView.setHighlightedNodeIds(selectedNodeIds);
     }
 
     private void updateSavedPathCount() {

@@ -176,7 +176,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Room search is unavailable currently." />
+                        android:text="Choose a room from the search results to highlight it on the floor plan." />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/navigation_preview_button"

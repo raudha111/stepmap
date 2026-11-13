@@ -99,7 +99,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="5dp"
-                        android:text="Enable placement mode, then tap a position on the floor plan." />
+                        android:text="Tap a saved node to edit it, or enable placement mode and tap an empty position to add one." />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/placement_mode_button"

@@ -78,6 +78,7 @@ public final class SearchScreen {
 
         // Floor plan view
         floorPlanView = activity.findViewById(R.id.floorPlanView);
+        floorPlanView.clearSearchResultHighlight();
 
         // Load saved nodes and paths for the selected floor.
         loadFloorData(building, floor);
@@ -191,6 +192,7 @@ public final class SearchScreen {
                 InputUtils.simpleWatcher(s -> {
 
                     state.setDestinationQuery(s.toString());
+                    floorPlanView.clearSearchResultHighlight();
 
                     // The previously selected room is no longer valid
                     // when the search text changes.
@@ -204,6 +206,7 @@ public final class SearchScreen {
                 .setOnClickListener(v -> {
 
                     InputUtils.hideKeyboard(activity, v);
+                    floorPlanView.clearSearchResultHighlight();
 
                     String query = InputUtils.value(destination).trim();
 
@@ -283,6 +286,9 @@ public final class SearchScreen {
                                 state.setSelectedDestination(
                                         selectedRoom.getName()
                                 );
+                                floorPlanView.setSearchResultNodeId(
+                                        selectedRoom.getNodeId());
+                                floorPlanView.focusOnNode(selectedRoom);
                             })
                             .setNegativeButton("Cancel", null)
                             .show();

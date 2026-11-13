@@ -90,6 +90,7 @@ public final class NodeAuthoringScreen {
         activity.findViewById(R.id.back_button)
                 .setOnClickListener(v -> {
                     floorPlanView.setNodePlacementEnabled(false);
+                    floorPlanView.setHighlightedNodeIds(null);
                     host.navigateBack();
                 });
 
@@ -150,6 +151,7 @@ public final class NodeAuthoringScreen {
         placementEnabled = false;
 
         floorPlanView.setNodes(existingNodes);
+        floorPlanView.setHighlightedNodeIds(null);
         floorPlanView.setNodePlacementEnabled(false);
 
         updateNodeCount();
@@ -350,6 +352,7 @@ public final class NodeAuthoringScreen {
         activity.findViewById(R.id.next_step_button)
                 .setOnClickListener(v -> {
                     floorPlanView.setNodePlacementEnabled(false);
+                    floorPlanView.setHighlightedNodeIds(null);
                     host.showScreen(Screen.WALK_AUTHORING, true);
                 });
     }
@@ -372,6 +375,11 @@ public final class NodeAuthoringScreen {
         }
 
         floorPlanView.setNodes(visibleNodes);
+        List<String> highlightedNodeIds = new ArrayList<>();
+        if (selectedNode != null) {
+            highlightedNodeIds.add(selectedNode.getNodeId());
+        }
+        floorPlanView.setHighlightedNodeIds(highlightedNodeIds);
 
         // Reload saved paths.
         List<List<Node>> savedPathSegments = new ArrayList<>();
