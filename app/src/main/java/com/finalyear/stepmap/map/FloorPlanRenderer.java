@@ -1,4 +1,175 @@
 package com.finalyear.stepmap.map;
 
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.PointF;
+import android.util.Log;
+
+import com.finalyear.stepmap.R;
+import com.finalyear.stepmap.model.MapCoordinate;
+import com.finalyear.stepmap.model.MapMetadata;
+import com.finalyear.stepmap.model.Node;
+import com.finalyear.stepmap.utils.MapCoordinateTransformer;
+
+import java.util.List;
+
+/** Owns floor plan bitmap rendering and all map overlays. */
 public class FloorPlanRenderer {
+    private static final String TAG = "FloorPlanView";
+    private static final float GRID_SPACING_ORIGINAL = 200f;
+    private static final float ORIGINAL_IMAGE_WIDTH = 6069f;
+    private static final float ORIGINAL_IMAGE_HEIGHT = 4233f;
+
+    private final Paint imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint nodeFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint nodeOutlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint pathLinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final float density;
+    private final MapCoordinateTransformer coordinateTransformer;
+    private Bitmap floorPlan;
+
+    public FloorPlanRenderer(Context context) {
+        density = context.getResources().getDisplayMetrics().density;
+        imagePaint.setFilterBitmap(true);
+        gridPaint.setColor(Color.GRAY);
+        gridPaint.setStrokeWidth(1f);
+        gridPaint.setAlpha(120);
+        nodeFillPaint.setColor(Color.rgb(112, 67, 225));
+        nodeFillPaint.setStyle(Paint.Style.FILL);
+        nodeOutlinePaint.setColor(Color.WHITE);
+        nodeOutlinePaint.setStyle(Paint.Style.STROKE);
+        nodeOutlinePaint.setStrokeWidth(2f * density);
+        pathLinePaint.setColor(Color.rgb(74, 144, 226));
+        pathLinePaint.setStyle(Paint.Style.STROKE);
+        pathLinePaint.setStrokeWidth(4f * density);
+        pathLinePaint.setStrokeCap(Paint.Cap.ROUND);
+        pathLinePaint.setStrokeJoin(Paint.Join.ROUND);
+
+        MapMetadata metadata = new MapMetadata(
+                ORIGINAL_IMAGE_WIDTH, ORIGINAL_IMAGE_HEIGHT, 0.054834, false);
+        coordinateTransformer = new MapCoordinateTransformer(metadata);
+        loadFloorPlan(context);
+    }
+
+    private void loadFloorPlan(Context context) {
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inScaled = false;
+        options.inSampleSize = 2;
+        floorPlan = BitmapFactory.decodeResource(
+                context.getResources(), R.drawable.floor_plan_redraw, options);
+        if (floorPlan != null) {
+            Log.d(TAG, "Decoded bitmap: " + floorPlan.getWidth() + " x " + floorPlan.getHeight());
+            Log.d(TAG, "Bitmap memory: " + floorPlan.getByteCount() / (1024 * 1024) + " MB");
+        } else {
+            Log.e(TAG, "Failed to decode floor plan.");
+        }
+    }
+
+    public Bitmap getFloorPlan() { return floorPlan; }
+
+    public void release() {
+        if (floorPlan != null && !floorPlan.isRecycled()) floorPlan.recycle();
+        floorPlan = null;
+    }
+
+    public PointF getBitmapPosition(MapCoordinate coordinate) {
+        if (floorPlan == null || coordinateTransformer == null || coordinate == null) return null;
+        return coordinateTransformer.originalToBitmap(coordinate.getXCoord(), coordinate.getYCoord(),
+                floorPlan.getWidth(), floorPlan.getHeight());
+    }
+
+    public MapCoordinate screenToOriginal(float screenX, float screenY, Matrix imageMatrix) {
+        if (floorPlan == null) return null;
+        Matrix inverse = new Matrix();
+        if (!imageMatrix.invert(inverse)) return null;
+        float[] position = {screenX, screenY};
+        inverse.mapPoints(position);
+        if (position[0] < 0 || position[1] < 0
+                || position[0] > floorPlan.getWidth() || position[1] > floorPlan.getHeight()) return null;
+        return coordinateTransformer.bitmapToOriginalCoordinate(position[0], position[1],
+                floorPlan.getWidth(), floorPlan.getHeight());
+    }
+
+    public void draw(Canvas canvas, int width, int height, Matrix imageMatrix,
+                     List<Node> nodes, List<Node> pathNodes,
+                     List<List<Node>> savedPathSegments, Node userPosition) {
+        if (floorPlan == null) return;
+        canvas.save();
+        canvas.clipRect(0, 0, width, height);
+        canvas.drawBitmap(floorPlan, imageMatrix, imagePaint);
+        canvas.save();
+        canvas.concat(imageMatrix);
+        float spacingX = GRID_SPACING_ORIGINAL * floorPlan.getWidth() / ORIGINAL_IMAGE_WIDTH;
+        float spacingY = GRID_SPACING_ORIGINAL * floorPlan.getHeight() / ORIGINAL_IMAGE_HEIGHT;
+        for (float x = 0; x <= floorPlan.getWidth(); x += spacingX)
+            canvas.drawLine(x, 0, x, floorPlan.getHeight(), gridPaint);
+        for (float y = 0; y <= floorPlan.getHeight(); y += spacingY)
+            canvas.drawLine(0, y, floorPlan.getWidth(), y, gridPaint);
+        canvas.restore();
+        for (List<Node> path : savedPathSegments) drawPathSegment(canvas, path, imageMatrix);
+        drawPathSegment(canvas, pathNodes, imageMatrix);
+        drawNodeMarkers(canvas, nodes, pathNodes, savedPathSegments, imageMatrix);
+        drawUserPositionMarker(canvas, userPosition, imageMatrix);
+        canvas.restore();
+    }
+
+    private void drawPathSegment(Canvas canvas, List<Node> path, Matrix imageMatrix) {
+        if (path == null || path.size() < 2) return;
+        for (int i = 0; i < path.size() - 1; i++) {
+            Node start = path.get(i), end = path.get(i + 1);
+            if (start == null || end == null || start.getCoordinate() == null || end.getCoordinate() == null) continue;
+            PointF a = getBitmapPosition(start.getCoordinate()), b = getBitmapPosition(end.getCoordinate());
+            if (a == null || b == null) continue;
+            float[] points = {a.x, a.y, b.x, b.y};
+            imageMatrix.mapPoints(points);
+            canvas.drawLine(points[0], points[1], points[2], points[3], pathLinePaint);
+        }
+    }
+
+    private void drawNodeMarkers(Canvas canvas, List<Node> nodes, List<Node> pathNodes,
+                                 List<List<Node>> savedPathSegments, Matrix imageMatrix) {
+        if (nodes.isEmpty()) return;
+        float markerRadius = 7f * density, outlineRadius = 9f * density;
+        for (Node node : nodes) {
+            if (node == null || node.getCoordinate() == null) continue;
+            PointF point = getBitmapPosition(node.getCoordinate());
+            if (point == null) continue;
+            float[] screen = {point.x, point.y};
+            imageMatrix.mapPoints(screen);
+            nodeOutlinePaint.setColor(Color.WHITE);
+            canvas.drawCircle(screen[0], screen[1], outlineRadius, nodeOutlinePaint);
+            if ("__PENDING__".equals(node.getNodeId())) nodeFillPaint.setColor(Color.rgb(255, 152, 0));
+            else if (isNodeInPath(node, pathNodes, savedPathSegments)) nodeFillPaint.setColor(Color.rgb(74, 144, 226));
+            else nodeFillPaint.setColor(Color.rgb(112, 67, 225));
+            canvas.drawCircle(screen[0], screen[1], outlineRadius, nodeOutlinePaint);
+            canvas.drawCircle(screen[0], screen[1], markerRadius, nodeFillPaint);
+        }
+    }
+
+    private boolean isNodeInPath(Node node, List<Node> pathNodes, List<List<Node>> savedPaths) {
+        for (Node pathNode : pathNodes)
+            if (pathNode != null && pathNode.getNodeId().equals(node.getNodeId())) return true;
+        for (List<Node> path : savedPaths)
+            for (Node pathNode : path)
+                if (pathNode != null && pathNode.getNodeId().equals(node.getNodeId())) return true;
+        return false;
+    }
+
+    private void drawUserPositionMarker(Canvas canvas, Node userPosition, Matrix imageMatrix) {
+        if (userPosition == null || userPosition.getCoordinate() == null) return;
+        PointF point = getBitmapPosition(userPosition.getCoordinate());
+        if (point == null) return;
+        float[] screen = {point.x, point.y};
+        imageMatrix.mapPoints(screen);
+        nodeOutlinePaint.setColor(Color.WHITE);
+        canvas.drawCircle(screen[0], screen[1], 13f * density, nodeOutlinePaint);
+        nodeFillPaint.setColor(Color.rgb(46, 180, 100));
+        canvas.drawCircle(screen[0], screen[1], 10f * density, nodeFillPaint);
+    }
 }

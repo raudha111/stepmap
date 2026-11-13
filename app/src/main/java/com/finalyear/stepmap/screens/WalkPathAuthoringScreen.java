@@ -2,6 +2,7 @@
 package com.finalyear.stepmap.screens;
 
 import android.app.Activity;
+import android.view.View;
 import android.widget.TextView;
 
 import com.finalyear.stepmap.FloorPlanView;
@@ -13,13 +14,13 @@ import com.finalyear.stepmap.dialogs.DialogManager;
 import com.finalyear.stepmap.model.Building;
 import com.finalyear.stepmap.model.Node;
 import com.finalyear.stepmap.model.WalkablePath;
-import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.state.AppState;
 
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class WalkPathAuthoringScreen {
 
@@ -35,15 +36,25 @@ public class WalkPathAuthoringScreen {
     private TextView selectedPathCount;
     private TextView selectedPathPreview;
     private TextView savedPathCount;
+    private TextView selectedConnectionPreview;
 
     private MaterialButton undoButton;
     private MaterialButton clearButton;
     private MaterialButton saveButton;
 
+    private MaterialButton editConnectionsButton;
+    private MaterialButton removeConnectionButton;
+    private MaterialButton cancelConnectionButton;
+
+    private View connectionEditPanel;
+
     private List<Node> existingNodes = new ArrayList<>();
     private final List<Node> selectedPathNodes = new ArrayList<>();
+    private final List<Node> selectedConnectionNodes = new ArrayList<>();
 
     private String currentFloorKey;
+
+    private boolean connectionEditMode = false;
 
     public WalkPathAuthoringScreen(
             Activity activity,
@@ -73,7 +84,23 @@ public class WalkPathAuthoringScreen {
         clearButton = activity.findViewById(R.id.clear_path_button);
         saveButton = activity.findViewById(R.id.save_path_button);
 
-        TextView floorContext = activity.findViewById(R.id.authoring_floor_context);
+        editConnectionsButton =
+                activity.findViewById(R.id.edit_connections_button);
+
+        connectionEditPanel =
+                activity.findViewById(R.id.connection_edit_panel);
+
+        selectedConnectionPreview =
+                activity.findViewById(R.id.selected_connection_preview);
+
+        removeConnectionButton =
+                activity.findViewById(R.id.remove_connection_button);
+
+        cancelConnectionButton =
+                activity.findViewById(R.id.cancel_connection_button);
+
+        TextView floorContext =
+                activity.findViewById(R.id.authoring_floor_context);
 
         activity.findViewById(R.id.back_button).setOnClickListener(v -> {
             floorPlanView.setPathNodes(null);
@@ -84,7 +111,10 @@ public class WalkPathAuthoringScreen {
 
         if (building == null) {
             disableAuthoring();
-            dialogs.showError("Floor unavailable", "No building is currently selected.");
+            dialogs.showError(
+                    "Floor unavailable",
+                    "No building is currently selected."
+            );
             return;
         }
 
@@ -115,54 +145,42 @@ public class WalkPathAuthoringScreen {
         }
 
         selectedPathNodes.clear();
+        selectedConnectionNodes.clear();
 
         floorPlanView.setNodes(existingNodes);
         floorPlanView.setPathNodes(selectedPathNodes);
         floorPlanView.setNodePlacementEnabled(false);
-
         floorPlanView.setOnNodeSelectedListener(this::selectNode);
-        refreshPath();
-
-        List<List<Node>> savedPathSegments = new ArrayList<>();
-
-        List<WalkablePath> savedPaths =
-                walkPathRepository.getPaths(currentFloorKey);
-
-        for (WalkablePath savedPath : savedPaths) {
-
-            List<Node> segment = new ArrayList<>();
-
-            for (String nodeId : savedPath.getNodeIds()) {
-
-                for (Node node : existingNodes) {
-
-                    if (node.getNodeId().equals(nodeId)) {
-                        segment.add(node);
-                        break;
-                    }
-                }
-            }
-
-            if (segment.size() >= 2) {
-                savedPathSegments.add(segment);
-            }
-        }
-
-        floorPlanView.setSavedPathSegments(savedPathSegments);
 
         undoButton.setOnClickListener(v -> undoLastNode());
         clearButton.setOnClickListener(v -> clearPath());
         saveButton.setOnClickListener(v -> savePath());
 
+        editConnectionsButton.setOnClickListener(v -> enterConnectionEditMode());
+        removeConnectionButton.setOnClickListener(v -> confirmRemoveConnection());
+        cancelConnectionButton.setOnClickListener(v -> exitConnectionEditMode());
+
+        connectionEditPanel.setVisibility(View.GONE);
+
+        refreshPath();
         updatePathPreview();
         updateSavedPathCount();
+        updateConnectionEditButton();
     }
+
+    // ---------------------------------------------------------
+    // Normal path authoring
+    // ---------------------------------------------------------
 
     private void selectNode(Node node) {
 
         if (node == null) return;
 
-        // Prevent selecting the same node more than once.
+        if (connectionEditMode) {
+            selectConnectionNode(node);
+            return;
+        }
+
         for (Node selected : selectedPathNodes) {
             if (selected.getNodeId().equals(node.getNodeId())) {
                 return;
@@ -182,7 +200,9 @@ public class WalkPathAuthoringScreen {
         selectedPathCount.setText("Selected nodes: " + count);
 
         if (count == 0) {
-            selectedPathPreview.setText("Tap a saved node to begin defining the path.");
+            selectedPathPreview.setText(
+                    "Tap a saved node to begin defining the path."
+            );
         } else {
             StringBuilder preview = new StringBuilder();
 
@@ -198,9 +218,11 @@ public class WalkPathAuthoringScreen {
             selectedPathPreview.setText(preview.toString());
         }
 
-        undoButton.setEnabled(count > 0);
-        clearButton.setEnabled(count > 0);
-        saveButton.setEnabled(count >= 2);
+        boolean enabled = !connectionEditMode;
+
+        undoButton.setEnabled(enabled && count > 0);
+        clearButton.setEnabled(enabled && count > 0);
+        saveButton.setEnabled(enabled && count >= 2);
     }
 
     private void undoLastNode() {
@@ -252,7 +274,211 @@ public class WalkPathAuthoringScreen {
         refreshPath();
         updatePathPreview();
         updateSavedPathCount();
+        updateConnectionEditButton();
     }
+
+    // ---------------------------------------------------------
+    // Connection editing
+    // ---------------------------------------------------------
+
+    private void enterConnectionEditMode() {
+
+        if (!selectedPathNodes.isEmpty()) {
+            dialogs.showError(
+                    "Unsaved path",
+                    "Save or clear your current path before editing saved connections."
+            );
+            return;
+        }
+
+        if (!walkPathRepository.hasPaths(currentFloorKey)) {
+            dialogs.showError(
+                    "No saved paths",
+                    "There are no saved connections to edit."
+            );
+            return;
+        }
+
+        connectionEditMode = true;
+        selectedConnectionNodes.clear();
+
+        connectionEditPanel.setVisibility(View.VISIBLE);
+        editConnectionsButton.setVisibility(View.GONE);
+
+        updateConnectionPreview();
+        updatePathPreview();
+
+        // Hide the normal path preview while selecting a saved connection.
+        floorPlanView.setPathNodes(null);
+    }
+
+    private void exitConnectionEditMode() {
+
+        connectionEditMode = false;
+        selectedConnectionNodes.clear();
+
+        connectionEditPanel.setVisibility(View.GONE);
+        editConnectionsButton.setVisibility(View.VISIBLE);
+
+        floorPlanView.setPathNodes(selectedPathNodes);
+
+        updatePathPreview();
+        updateConnectionEditButton();
+        refreshPath();
+    }
+
+    private void selectConnectionNode(Node node) {
+
+        if (node == null) return;
+
+        if (selectedConnectionNodes.size() >= 2) {
+            selectedConnectionNodes.clear();
+        }
+
+        for (Node selected : selectedConnectionNodes) {
+            if (selected.getNodeId().equals(node.getNodeId())) {
+                return;
+            }
+        }
+
+        selectedConnectionNodes.add(node);
+
+        updateConnectionPreview();
+    }
+
+    private void updateConnectionPreview() {
+
+        if (selectedConnectionNodes.isEmpty()) {
+            selectedConnectionPreview.setText(
+                    "Tap the first node of the connection."
+            );
+
+            removeConnectionButton.setEnabled(false);
+            return;
+        }
+
+        if (selectedConnectionNodes.size() == 1) {
+
+            selectedConnectionPreview.setText(
+                    selectedConnectionNodes.get(0).getName()
+                            + " → Tap the second node."
+            );
+
+            removeConnectionButton.setEnabled(false);
+            return;
+        }
+
+        Node first = selectedConnectionNodes.get(0);
+        Node second = selectedConnectionNodes.get(1);
+
+        boolean exists = hasSavedConnection(
+                first.getNodeId(),
+                second.getNodeId()
+        );
+
+        selectedConnectionPreview.setText(
+                first.getName()
+                        + " → "
+                        + second.getName()
+                        + (exists
+                        ? "\nSaved connection found."
+                        : "\nThese nodes are not directly connected in a saved path.")
+        );
+
+        removeConnectionButton.setEnabled(exists);
+    }
+
+    private boolean hasSavedConnection(
+            String firstNodeId,
+            String secondNodeId
+    ) {
+
+        List<WalkablePath> paths =
+                walkPathRepository.getPaths(currentFloorKey);
+
+        for (WalkablePath path : paths) {
+
+            List<String> nodeIds = path.getNodeIds();
+
+            for (int i = 0; i < nodeIds.size() - 1; i++) {
+
+                String current = nodeIds.get(i);
+                String next = nodeIds.get(i + 1);
+
+                if ((current.equals(firstNodeId)
+                        && next.equals(secondNodeId))
+                        ||
+                        (current.equals(secondNodeId)
+                                && next.equals(firstNodeId))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void confirmRemoveConnection() {
+
+        if (selectedConnectionNodes.size() != 2) return;
+
+        Node first = selectedConnectionNodes.get(0);
+        Node second = selectedConnectionNodes.get(1);
+
+        if (!hasSavedConnection(
+                first.getNodeId(),
+                second.getNodeId()
+        )) {
+            updateConnectionPreview();
+            return;
+        }
+
+        String connectionName =
+                first.getName() + " → " + second.getName();
+
+        dialogs.showConfirmation(
+                "Remove connection",
+                "Remove the saved connection between "
+                        + connectionName
+                        + "? The nodes themselves will remain on the floor plan.",
+                "Remove",
+                () -> {
+
+                    boolean removed = walkPathRepository.removeConnection(
+                            currentFloorKey,
+                            first.getNodeId(),
+                            second.getNodeId()
+                    );
+
+                    if (removed) {
+                        selectedConnectionNodes.clear();
+
+                        refreshPath();
+                        updateSavedPathCount();
+                        updateConnectionPreview();
+                        updateConnectionEditButton();
+                    } else {
+                        dialogs.showError(
+                                "Connection not found",
+                                "The selected connection could not be found in the saved paths."
+                        );
+                    }
+                }
+        );
+    }
+
+    private void updateConnectionEditButton() {
+
+        if (editConnectionsButton != null) {
+            editConnectionsButton.setEnabled(
+                    walkPathRepository.hasPaths(currentFloorKey)
+            );
+        }
+    }
+
+    // ---------------------------------------------------------
+    // Refresh and utility methods
+    // ---------------------------------------------------------
 
     private void refreshPath() {
 
@@ -282,13 +508,18 @@ public class WalkPathAuthoringScreen {
         }
 
         floorPlanView.setSavedPathSegments(savedPathSegments);
-        floorPlanView.setPathNodes(selectedPathNodes);
+
+        floorPlanView.setPathNodes(
+                connectionEditMode ? null : selectedPathNodes
+        );
     }
 
     private void updateSavedPathCount() {
 
         if (savedPathCount != null) {
-            int count = walkPathRepository.getPaths(currentFloorKey).size();
+
+            int count =
+                    walkPathRepository.getPaths(currentFloorKey).size();
 
             savedPathCount.setText("Saved paths: " + count);
         }
@@ -303,7 +534,11 @@ public class WalkPathAuthoringScreen {
 
         while (true) {
 
-            String candidate = String.format("PATH_%03d", number);
+            String candidate = String.format(
+                    Locale.US,
+                    "PATH_%03d",
+                    number
+            );
 
             boolean exists = false;
 
@@ -343,5 +578,9 @@ public class WalkPathAuthoringScreen {
         if (undoButton != null) undoButton.setEnabled(false);
         if (clearButton != null) clearButton.setEnabled(false);
         if (saveButton != null) saveButton.setEnabled(false);
+
+        if (editConnectionsButton != null) {
+            editConnectionsButton.setEnabled(false);
+        }
     }
 }
