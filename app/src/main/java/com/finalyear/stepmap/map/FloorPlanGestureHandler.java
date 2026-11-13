@@ -12,11 +12,13 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewParent;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Owns map transforms and the view's pan/zoom touch gesture state.
  */
 public class FloorPlanGestureHandler {
-
     private static final float MAX_ZOOM = 5f;
 
     private final View view;

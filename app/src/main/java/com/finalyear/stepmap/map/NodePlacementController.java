@@ -146,4 +146,51 @@ public class NodePlacementController {
 
         return null;
     }
+
+    public Node findNodeNearScreen(
+            float screenX,
+            float screenY,
+            Matrix imageMatrix,
+            Node excludedNode,
+            float radiusDp
+    ) {
+        float hitRadius = radiusDp * resources.getDisplayMetrics().density;
+        float hitRadiusSquared = hitRadius * hitRadius;
+        Node nearestNode = null;
+        float nearestDistanceSquared = hitRadiusSquared;
+
+        for (Node node : nodes) {
+            if (node == null
+                    || node.getCoordinate() == null
+                    || "__PENDING__".equals(node.getNodeId())
+                    || (excludedNode != null
+                    && excludedNode.getNodeId().equals(node.getNodeId()))) {
+                continue;
+            }
+
+            PointF bitmapPosition = renderer.getBitmapPosition(
+                    node.getCoordinate()
+            );
+            if (bitmapPosition == null) {
+                continue;
+            }
+
+            float[] nodeScreenPosition = {
+                    bitmapPosition.x,
+                    bitmapPosition.y
+            };
+            imageMatrix.mapPoints(nodeScreenPosition);
+
+            float deltaX = screenX - nodeScreenPosition[0];
+            float deltaY = screenY - nodeScreenPosition[1];
+            float distanceSquared = deltaX * deltaX + deltaY * deltaY;
+
+            if (distanceSquared <= nearestDistanceSquared) {
+                nearestDistanceSquared = distanceSquared;
+                nearestNode = node;
+            }
+        }
+
+        return nearestNode;
+    }
 }

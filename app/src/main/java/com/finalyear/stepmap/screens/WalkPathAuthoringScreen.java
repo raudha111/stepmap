@@ -202,10 +202,13 @@ public class WalkPathAuthoringScreen {
         selectedPathCount.setText("Selected nodes: " + count);
 
         if (count == 0) {
+
             selectedPathPreview.setText(
                     "Tap a saved node to begin defining the path."
             );
+
         } else {
+
             StringBuilder preview = new StringBuilder();
 
             for (int i = 0; i < count; i++) {
@@ -319,7 +322,9 @@ public class WalkPathAuthoringScreen {
 
         connectionEditMode = false;
         selectedConnectionNodes.clear();
+
         updateNodeHighlights();
+        updateConnectionPreview();
 
         connectionEditPanel.setVisibility(View.GONE);
         editConnectionsButton.setVisibility(View.VISIBLE);

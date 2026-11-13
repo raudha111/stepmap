@@ -36,8 +36,12 @@ public class FloorPlanRenderer {
     private final Paint pathLinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint selectedHighlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint searchHighlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint previewLinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint previewMarkerFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint previewMarkerOutlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private final float density;
+    private final MapMetadata mapMetadata;
     private final MapCoordinateTransformer coordinateTransformer;
 
     private Bitmap floorPlan;
@@ -72,13 +76,31 @@ public class FloorPlanRenderer {
         searchHighlightPaint.setStyle(Paint.Style.STROKE);
         searchHighlightPaint.setStrokeWidth(3f * density);
 
-        MapMetadata metadata = new MapMetadata(
+        previewLinePaint.setColor(Color.rgb(224, 64, 251));
+        previewLinePaint.setStyle(Paint.Style.STROKE);
+        previewLinePaint.setStrokeWidth(4f * density);
+        previewLinePaint.setStrokeCap(Paint.Cap.ROUND);
+        previewLinePaint.setPathEffect(
+                new android.graphics.DashPathEffect(
+                        new float[]{10f * density, 6f * density},
+                        0
+                )
+        );
+
+        previewMarkerFillPaint.setColor(Color.rgb(224, 64, 251));
+        previewMarkerFillPaint.setStyle(Paint.Style.FILL);
+
+        previewMarkerOutlinePaint.setColor(Color.WHITE);
+        previewMarkerOutlinePaint.setStyle(Paint.Style.STROKE);
+        previewMarkerOutlinePaint.setStrokeWidth(2f * density);
+
+        mapMetadata = new MapMetadata(
                 ORIGINAL_IMAGE_WIDTH,
                 ORIGINAL_IMAGE_HEIGHT,
                 0.054834,
                 false
         );
-        coordinateTransformer = new MapCoordinateTransformer(metadata);
+        coordinateTransformer = new MapCoordinateTransformer(mapMetadata);
 
         loadFloorPlan(context);
     }
@@ -115,6 +137,10 @@ public class FloorPlanRenderer {
 
     public Bitmap getFloorPlan() {
         return floorPlan;
+    }
+
+    public MapMetadata getMapMetadata() {
+        return mapMetadata;
     }
 
     public void release() {
@@ -359,7 +385,6 @@ public class FloorPlanRenderer {
             float[] screen = {point.x, point.y};
             imageMatrix.mapPoints(screen);
 
-            nodeOutlinePaint.setColor(Color.WHITE);
             canvas.drawCircle(
                     screen[0],
                     screen[1],
@@ -374,13 +399,6 @@ public class FloorPlanRenderer {
             } else {
                 nodeFillPaint.setColor(Color.rgb(112, 67, 225));
             }
-
-            canvas.drawCircle(
-                    screen[0],
-                    screen[1],
-                    outlineRadius,
-                    nodeOutlinePaint
-            );
             canvas.drawCircle(
                     screen[0],
                     screen[1],

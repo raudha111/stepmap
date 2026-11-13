@@ -9,6 +9,7 @@ public class MapCoordinateTest {
 
     public static void runTest() {
 
+        //Metre Per Pixel
         MapMetadata metadata = new MapMetadata(
                 6069,
                 4233,

@@ -2,7 +2,6 @@ package com.finalyear.stepmap;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Matrix;
 import android.graphics.PointF;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -26,7 +25,6 @@ import java.util.Set;
 public class FloorPlanView extends View {
 
     private static final String TAG = "FloorPlanView";
-
     private final FloorPlanRenderer renderer;
     private final FloorPlanGestureHandler gestureHandler;
     private final NodePlacementController placementController;
@@ -59,6 +57,7 @@ public class FloorPlanView extends View {
 
         renderer = new FloorPlanRenderer(context);
         placementController = new NodePlacementController(renderer, getResources());
+
         placementController.setListener(new NodePlacementController.Listener() {
             @Override
             public void onNodeSelected(Node node) {
