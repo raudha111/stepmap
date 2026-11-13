@@ -45,6 +45,10 @@ public class FloorPlanView extends View {
     private final List<List<Node>> savedPathSegments = new ArrayList<>();
     private final List<Node> nodes = new ArrayList<>();
 
+    private Node userPosition;
+    private boolean userPositionPlacementEnabled = false;
+    private OnUserPositionPlacedListener userPositionPlacedListener;
+
     private final Matrix imageMatrix = new Matrix();
     private final RectF imageBounds = new RectF();
     private final RectF viewportBounds = new RectF();
@@ -76,6 +80,10 @@ public class FloorPlanView extends View {
         void onNodeSelected(Node node);
     }
 
+    public interface OnUserPositionPlacedListener {
+        void onUserPositionPlaced(MapCoordinate coordinate);
+    }
+
     public void setOnNodePlacedListener(OnNodePlacedListener listener) {
         nodePlacedListener = listener;
 
@@ -83,6 +91,21 @@ public class FloorPlanView extends View {
 
     public void setOnNodeSelectedListener(OnNodeSelectedListener listener) {
         nodeSelectedListener = listener;
+    }
+
+    public void setOnUserPositionPlacedListener(
+            OnUserPositionPlacedListener listener
+    ) {
+        userPositionPlacedListener = listener;
+    }
+
+    public void setUserPositionPlacementEnabled(boolean enabled) {
+        userPositionPlacementEnabled = enabled;
+    }
+
+    public void setUserPosition(Node userPosition) {
+        this.userPosition = userPosition;
+        invalidate();
     }
 
     public void setNodePlacementEnabled(boolean enabled) {
@@ -375,8 +398,11 @@ public class FloorPlanView extends View {
         // Draw path lines first so node markers appear above them.
         drawPathLines(canvas);
 
-        // Draw node markers in screen coordinates.
+        // Draw so node markers appear above them.
         drawNodeMarkers(canvas);
+
+        // Draw user position marker
+        drawUserPositionMarker(canvas);
 
         canvas.restore();
     }
@@ -527,6 +553,52 @@ public class FloorPlanView extends View {
         }
     }
 
+    private void drawUserPositionMarker(Canvas canvas) {
+
+        if (userPosition == null
+                || userPosition.getCoordinate() == null) {
+            return;
+        }
+
+        PointF bitmapPosition = getBitmapPosition(
+                userPosition.getCoordinate()
+        );
+
+        if (bitmapPosition == null) {
+            return;
+        }
+
+        float[] screenPosition = {
+                bitmapPosition.x,
+                bitmapPosition.y
+        };
+
+        imageMatrix.mapPoints(screenPosition);
+
+        float density = getResources().getDisplayMetrics().density;
+
+        float centerX = screenPosition[0];
+        float centerY = screenPosition[1];
+
+        // White outline.
+        canvas.drawCircle(
+                centerX,
+                centerY,
+                13f * density,
+                nodeOutlinePaint
+        );
+
+        // Green user-position marker.
+        nodeFillPaint.setColor(Color.rgb(46, 180, 100));
+
+        canvas.drawCircle(
+                centerX,
+                centerY,
+                10f * density,
+                nodeFillPaint
+        );
+    }
+
     private boolean isNodeInPath(Node node) {
 
         if (node == null) {
@@ -666,49 +738,71 @@ public class FloorPlanView extends View {
 
                 if (!gestureMoved) {
 
-                    // First check whether the user tapped an existing node.
-                    Node tappedNode = findNodeAt(
-                            event.getX(),
-                            event.getY()
-                    );
+                    // User-position placement takes priority over admin node selection.
+                    if (userPositionPlacementEnabled) {
 
-                    if (tappedNode != null) {
-
-                        if (nodeSelectedListener != null) {
-                            nodeSelectedListener.onNodeSelected(tappedNode);
-                        }
-
-                    } else if (nodePlacementEnabled) {
-
-                        // No saved node was tapped.
-                        // Treat this as a new or replacement position.
                         MapCoordinate coordinate = screenToOriginal(
                                 event.getX(),
                                 event.getY()
                         );
 
-                        if (coordinate != null && nodePlacedListener != null) {
+                        if (coordinate != null
+                                && userPositionPlacedListener != null) {
 
-                            nodePlacedListener.onNodePlaced(coordinate);
-
-                            Log.d(TAG, "Node placement coordinate: X="
-                                    + coordinate.getXCoord()
-                                    + ", Y=" + coordinate.getYCoord());
+                            userPositionPlacedListener.onUserPositionPlaced(
+                                    coordinate
+                            );
 
                         } else {
-                            Log.d(TAG, "Node placement rejected: outside floor plan.");
+                            Log.d(TAG,
+                                    "User position rejected: outside floor plan.");
                         }
 
                     } else {
 
-                        Log.d(TAG, "Tap outside a saved node.");
+                        // Existing admin node selection and placement behaviour.
+                        Node tappedNode = findNodeAt(
+                                event.getX(),
+                                event.getY()
+                        );
+
+                        if (tappedNode != null) {
+
+                            if (nodeSelectedListener != null) {
+                                nodeSelectedListener.onNodeSelected(tappedNode);
+                            }
+
+                        } else if (nodePlacementEnabled) {
+
+                            // No saved node was tapped.
+                            // Treat this as a new or replacement position.
+                            MapCoordinate coordinate = screenToOriginal(
+                                    event.getX(),
+                                    event.getY()
+                            );
+
+                            if (coordinate != null && nodePlacedListener != null) {
+
+                                nodePlacedListener.onNodePlaced(coordinate);
+
+                                Log.d(TAG, "Node placement coordinate: X="
+                                        + coordinate.getXCoord()
+                                        + ", Y=" + coordinate.getYCoord());
+
+                            } else {
+                                Log.d(TAG, "Node placement rejected: outside floor plan.");
+                            }
+
+                        } else {
+
+                            Log.d(TAG, "Tap outside a saved node.");
+                        }
                     }
                 }
 
                 requestParentDisallowIntercept(false);
                 performClick();
                 return true;
-
 
             case MotionEvent.ACTION_CANCEL:
 
@@ -719,6 +813,7 @@ public class FloorPlanView extends View {
 
         return true;
     }
+
     private void requestParentDisallowIntercept(boolean disallow) {
         ViewParent parent = getParent();
 

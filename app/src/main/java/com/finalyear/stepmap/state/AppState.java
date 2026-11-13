@@ -8,6 +8,7 @@ import static com.finalyear.stepmap.data.MapRepository.MAP_FSKM;
 import android.os.Bundle;
 import com.finalyear.stepmap.data.BuildingRepository;
 import com.finalyear.stepmap.model.Building;
+import com.finalyear.stepmap.model.Node;
 
 public class AppState {
     private static final String KEY_SELECTED_MAP = "selected_map";
@@ -29,6 +30,8 @@ public class AppState {
     private Building selectedBuilding;
     private String selectedFloor = "2";
     private String selectedDestination = "";
+    private Node userPosition;
+    private Node selectedDestinationNode;
 
     // Search
     private String buildingQuery = "";
@@ -72,6 +75,29 @@ public class AppState {
         setupHeight = state.getString(KEY_SETUP_HEIGHT, "");
     }
 
+    public Node getUserPosition() {
+        return userPosition;
+    }
+
+    public void setUserPosition(Node userPosition) {
+        this.userPosition = userPosition;
+    }
+
+    public void clearUserPosition() {
+        this.userPosition = null;
+    }
+
+    public Node getSelectedDestinationNode() {
+        return selectedDestinationNode;
+    }
+
+    public void setSelectedDestinationNode(Node selectedDestinationNode) {
+        this.selectedDestinationNode = selectedDestinationNode;
+    }
+
+    public void clearSelectedDestinationNode() {
+        this.selectedDestinationNode = null;
+    }
 
     // Selected Map ID
     public String getSelectedMapId() {
