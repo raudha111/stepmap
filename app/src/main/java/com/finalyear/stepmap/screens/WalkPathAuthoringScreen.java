@@ -23,9 +23,6 @@ import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.HashSet;
-import java.util.Set;
 
 public class WalkPathAuthoringScreen {
 
@@ -59,6 +56,7 @@ public class WalkPathAuthoringScreen {
     private final List<List<Node>> generatedNodesBySegment = new ArrayList<>();
 
     private String currentFloorKey;
+    private int nextPreviewAutoId = 1;
 
     private boolean connectionEditMode = false;
 
@@ -316,7 +314,7 @@ public class WalkPathAuthoringScreen {
 
         for (MapCoordinate coordinate : coordinates) {
 
-            String nodeId = generateAutoNodeId();
+            String nodeId = generateAutoPreviewId();
 
             Node generatedNode = new Node(
                     nodeId,
@@ -334,33 +332,8 @@ public class WalkPathAuthoringScreen {
         return generatedNodes;
     }
 
-    private String generateAutoNodeId() {
-
-        int number = 1;
-
-        while (true) {
-
-            String candidate = String.format(
-                    Locale.US,
-                    "AUTO_%03d",
-                    number
-            );
-
-            boolean exists = false;
-
-            for (Node node : existingNodes) {
-                if (node.getNodeId().equals(candidate)) {
-                    exists = true;
-                    break;
-                }
-            }
-
-            if (!exists) {
-                return candidate;
-            }
-
-            number++;
-        }
+    private String generateAutoPreviewId() {
+        return "__AUTO_PREVIEW_" + nextPreviewAutoId++ + "__";
     }
 
     private void updatePathPreview() {
@@ -452,41 +425,21 @@ public class WalkPathAuthoringScreen {
             return;
         }
 
-        String pathId = generatePathId();
-
-        List<String> nodeIds = new ArrayList<>();
-
-        for (Node node : selectedPathNodes) {
-            nodeIds.add(node.getNodeId());
+        try {
+            WalkPathRepository.SaveResult result =
+                    walkPathRepository.saveConnection(currentFloorKey, selectedPathNodes);
+            for (List<Node> segment : generatedNodesBySegment) existingNodes.removeAll(segment);
+            existingNodes.addAll(result.getGeneratedNodes());
+            generatedNodesBySegment.clear();
+            selectedPathNodes.clear();
+            floorPlanView.setNodes(existingNodes);
+            refreshPath();
+            updatePathPreview();
+            updateSavedPathCount();
+            updateConnectionEditButton();
+        } catch (RuntimeException error) {
+            dialogs.showError("Path save failed", "No path or generated nodes were saved. " + error.getMessage());
         }
-
-        WalkablePath path = new WalkablePath(
-                pathId,
-                currentFloorKey,
-                nodeIds
-        );
-
-        // Save generated nodes permanently before saving the path.
-        // Existing manually placed nodes are already in NodeRepository.
-        for (List<Node> segment : generatedNodesBySegment) {
-
-            for (Node generatedNode : segment) {
-                nodeRepository.addNode(currentFloorKey, generatedNode);
-            }
-        }
-
-        walkPathRepository.addPath(currentFloorKey, path);
-
-        // The generated nodes are now permanent, so stop treating them as temporary.
-        generatedNodesBySegment.clear();
-        selectedPathNodes.clear();
-
-        floorPlanView.setNodes(existingNodes);
-
-        refreshPath();
-        updatePathPreview();
-        updateSavedPathCount();
-        updateConnectionEditButton();
     }
 
     // ---------------------------------------------------------
@@ -682,7 +635,7 @@ public class WalkPathAuthoringScreen {
                     if (removed) {
                         selectedConnectionNodes.clear();
 
-                        cleanupOrphanedGeneratedNodes();
+                    cleanupOrphanedGeneratedNodes();
 
                         refreshPath();
                         updateSavedPathCount();
@@ -768,74 +721,8 @@ public class WalkPathAuthoringScreen {
         }
     }
 
-    private String generatePathId() {
-
-        List<WalkablePath> savedPaths =
-                walkPathRepository.getPaths(currentFloorKey);
-
-        int number = 1;
-
-        while (true) {
-
-            String candidate = String.format(
-                    Locale.US,
-                    "PATH_%03d",
-                    number
-            );
-
-            boolean exists = false;
-
-            for (WalkablePath path : savedPaths) {
-                if (path.getPathId().equals(candidate)) {
-                    exists = true;
-                    break;
-                }
-            }
-
-            if (!exists) {
-                return candidate;
-            }
-
-            number++;
-        }
-    }
-
     private void cleanupOrphanedGeneratedNodes() {
-
-        // Collect every node ID still referenced by saved paths.
-        Set<String> referencedNodeIds = new HashSet<>();
-
-        List<WalkablePath> savedPaths =
-                walkPathRepository.getPaths(currentFloorKey);
-
-        for (WalkablePath path : savedPaths) {
-            referencedNodeIds.addAll(path.getNodeIds());
-        }
-
-        // Find autogenerated nodes that are no longer referenced.
-        List<Node> allNodes =
-                nodeRepository.getNodes(currentFloorKey);
-
-        for (Node node : allNodes) {
-
-            if (node.isAutoGenerated()
-                    && !referencedNodeIds.contains(node.getNodeId())) {
-
-                // Remove from the repository.
-                nodeRepository.removeNode(
-                        currentFloorKey,
-                        node.getNodeId()
-                );
-
-                // Remove from the screen's local node list.
-                existingNodes.removeIf(
-                        existingNode -> existingNode.getNodeId()
-                                .equals(node.getNodeId())
-                );
-            }
-        }
-
-        // Update the floor plan.
+        existingNodes = nodeRepository.getNodes(currentFloorKey);
         floorPlanView.setNodes(existingNodes);
     }
 
@@ -845,7 +732,7 @@ public class WalkPathAuthoringScreen {
 
         if (building == null) return null;
 
-        return building.getBuildId() + "-" + state.getSelectedFloor();
+        return state.getSelectedFloorId();
     }
 
     private boolean isSupportedFloor(Building building) {

@@ -114,9 +114,7 @@ public final class SearchScreen {
 
         // Generate the current floor key.
         final String currentFloorKey =
-                (building != null && floor != null && !floor.isEmpty())
-                        ? building.getBuildId() + "-" + floor
-                        : null;
+                state.getSelectedFloorId();
 
         // Restore the previously selected user position.
         Node savedUserPosition = state.getUserPosition();
@@ -336,7 +334,7 @@ public final class SearchScreen {
         }
 
         // Use the same floor key as both authoring screens.
-        String floorKey = building.getBuildId() + "-" + floor;
+        String floorKey = state.getSelectedFloorId();
 
         // Retrieve saved nodes.
         List<Node> nodes =

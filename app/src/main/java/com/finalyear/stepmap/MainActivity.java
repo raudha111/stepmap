@@ -71,8 +71,8 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         floorRepository = new FloorRepository(databaseHelper);
         mapRepository = new MapRepository(databaseHelper, demoContent);
         buildingRepository = new BuildingRepository(databaseHelper, floorRepository, demoContent);
-        nodeRepository = new NodeRepository();
-        walkPathRepository = new WalkPathRepository();
+        nodeRepository = new NodeRepository(databaseHelper);
+        walkPathRepository = new WalkPathRepository(databaseHelper, nodeRepository);
         dialogManager = new DialogManager(this);
 
         if (savedInstanceState != null && savedInstanceState.containsKey("screen")) {
