@@ -13,6 +13,7 @@ import com.finalyear.stepmap.data.DemoContentRepository;
 import com.finalyear.stepmap.data.FloorRepository;
 import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.data.ProfileRepository;
+import com.finalyear.stepmap.data.RoomRepository;
 import com.finalyear.stepmap.data.WalkPathRepository;
 import com.finalyear.stepmap.database.DatabaseHelper;
 import com.finalyear.stepmap.dialogs.DialogManager;
@@ -41,6 +42,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private MapRepository mapRepository;
     private NodeRepository nodeRepository;
     private WalkPathRepository walkPathRepository;
+    private RoomRepository roomRepository;
     private BuildingRepository buildingRepository;
     private ProfileRepository profileRepository;
     private DatabaseHelper databaseHelper;
@@ -73,6 +75,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         buildingRepository = new BuildingRepository(databaseHelper, floorRepository, demoContent);
         nodeRepository = new NodeRepository(databaseHelper);
         walkPathRepository = new WalkPathRepository(databaseHelper, nodeRepository);
+        roomRepository = new RoomRepository(databaseHelper, nodeRepository, walkPathRepository);
         dialogManager = new DialogManager(this);
 
         if (savedInstanceState != null && savedInstanceState.containsKey("screen")) {
@@ -99,13 +102,15 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 buildingRepository, floorRepository, dialogManager, this);
         homeScreen = new HomeScreen(this, buildingScreen, this);
         floorScreen = new FloorScreen(this, appState, floorRepository, dialogManager, this);
-        searchScreen = new SearchScreen(this, appState, nodeRepository, walkPathRepository, dialogManager, this);
+        searchScreen = new SearchScreen(this, appState, nodeRepository, walkPathRepository,
+                roomRepository, dialogManager, this);
         navigationScreen = new NavigationScreen(this, appState, dialogManager, this);
         profileScreen = new ProfileScreen(this, profileRepository, this);
         profileDetailsScreen = new ProfileDetailsScreen(this, profileRepository, dialogManager, this);
         profileSetupScreen = new ProfileSetupScreen(this, appState, profileRepository,
                 screenNavigator, dialogManager, this);
-        nodeAuthoringScreen = new NodeAuthoringScreen(this, appState, nodeRepository, walkPathRepository, dialogManager, this
+        nodeAuthoringScreen = new NodeAuthoringScreen(this, appState, nodeRepository, walkPathRepository,
+                roomRepository, dialogManager, this
         );
         walkPathAuthoringScreen = new WalkPathAuthoringScreen(this, appState, nodeRepository, walkPathRepository, dialogManager, this
         );

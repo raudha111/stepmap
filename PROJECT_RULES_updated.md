@@ -210,7 +210,7 @@ The building's walkable layout is represented as a graph:
 
 \- **\*\*Edge weights:\*\*** Travel costs used by Dijkstra's algorithm.
 
-\- **\*\*Destinations:\*\*** Rooms or other approved navigation targets associated with appropriate entrance nodes.
+\- **\*\*Destinations:\*\*** Rooms or other approved navigation targets associated with appropriate graph nodes.
 
 
 
@@ -509,7 +509,7 @@ The approved database contains **nine tables**. Consult `DATABASE_SCHEMA.md` for
 | `TB_PEDESTRIAN` | `PED_ID` (TEXT PK), `PED_NAME`, nullable `PED_AGE`, nullable `PED_HEIGHT_CM`, and `PED_GENDER`. Do not add `PED_DEVICE_ID` or collect unnecessary device-identifying information. |
 | `TB_NODE` | `NODE_ID` (TEXT PK), nullable `NODE_NAME`, `NODE_TYPE`, `NODE_X`, `NODE_Y`, and `FK_FLOOR_ID`. Coordinates use original floor-plan image pixels. |
 | `TB_EDGE` | `EDGE_ID` (TEXT PK), `CONNECTION_ID`, `EDGE_WEIGHT` (metres), `FK_EDGE_START`, and `FK_EDGE_END`. Each row represents one segment between adjacent nodes. |
-| `TB_ROOM` | `ROOM_ID` (TEXT PK), `ROOM_NAME`, `ROOM_NUMBER`, nullable hashed `ROOM_PIN`, and `FK_FLOOR_ID`. Do not add a `ROOM_ENTRANCE` column or a node foreign key. |
+| `TB_ROOM` | `ROOM_ID` (TEXT PK), nullable `ROOM_PIN`, `FK_FLOOR_ID`, and `FK_NODE_ID` (NOT NULL, UNIQUE) referencing its one ROOM node. The linked node's `NODE_NAME` is the room label. |
 | `TB_TRACK` | `TRACK_ID` (TEXT PK), `TRACK_START_TIMESTAMP`, `TRACK_END_TIMESTAMP`, `TRACK_TIMESTAMP`, `FK_PED_ID`, `FK_TRACK_ROOM_ID`, `FK_CURR_FLOOR_ID`, and `FK_START_NODE_ID`. It records a successfully completed navigation session. |
 
 All IDs are stored as `TEXT`.
@@ -541,8 +541,8 @@ All IDs are stored as `TEXT`.
 - Manual nodes are created by an administrator and are selectable/clickable in the authoring interface.
 - Generated `AUTO_###` nodes are intermediate points inserted along a manually authored connection, approximately every 5 metres using the floor's metres-per-pixel scale. They are not selectable/clickable in the authoring UI and are rendered as small grey points.
 - Generated nodes must be persisted as actual `TB_NODE` records when their connection is saved. They are not temporary display-only coordinates.
-- `NODE_NAME` is retained. A room's corresponding graph node is an ordinary `TB_NODE` row with `NODE_TYPE = 'ROOM'`; its `NODE_NAME` matches `TB_ROOM.ROOM_NUMBER`, and its `FK_FLOOR_ID` matches the room's floor.
-- Find the room node using the combination of `NODE_NAME`, `NODE_TYPE = 'ROOM'`, and `FK_FLOOR_ID`. Do not introduce a `TB_ROOM` foreign key on `TB_NODE`, a room-node junction table, or a `ROOM_ENTRANCE` field.
+- `NODE_NAME` is the sole room label. Each room has one direct `TB_ROOM.FK_NODE_ID` reference to a `TB_NODE` row with `NODE_TYPE = 'ROOM'`; that node must have the same `FK_FLOOR_ID` as the room. Enforce one-to-one assignment with `UNIQUE(FK_NODE_ID)`.
+- Resolve room nodes by the stored node ID, not by matching names. Do not add `ROOM_NAME`, `ROOM_NUMBER`, a reverse node foreign key, a junction table, or a `ROOM_ENTRANCE` field.
 - A room is routable only when its ROOM node is connected to the graph. An unconnected room node is unreachable.
 
 #### Edges and graph construction
@@ -604,10 +604,10 @@ The exact policy for which surviving component retains an old ID when a path spl
 
 ### 6.5 Room and destination records
 
-- `TB_ROOM.ROOM_NUMBER` is the room identifier displayed/used for matching the corresponding ROOM-type node's `NODE_NAME`.
-- Room and room-node records must refer to the same floor.
-- Do not add a redundant room entrance field or relationship. The room node is the graph destination.
-- Destination search should retrieve room records and resolve their matching ROOM node using room number, node type, and floor.
+- `TB_ROOM` stores only the room ID, optional PIN, floor ID, and unique required node ID. The linked `TB_NODE.NODE_NAME` supplies the room label and search text.
+- The linked ROOM node and room record must refer to the same floor. The direct node FK is the persistent association.
+- Do not add a separate entrance field or relationship. The linked room node is the graph destination.
+- Destination search should retrieve room records and resolve their linked node by `FK_NODE_ID`.
 - A room without a corresponding connected ROOM node must be treated as unreachable; do not invent a route or silently attach it to the nearest node.
 
 ### 6.6 Pedestrian and completed navigation tracking

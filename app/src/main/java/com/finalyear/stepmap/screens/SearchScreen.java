@@ -9,10 +9,12 @@ import com.finalyear.stepmap.FloorPlanView;
 import com.finalyear.stepmap.R;
 import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.data.NodeRepository;
+import com.finalyear.stepmap.data.RoomRepository;
 import com.finalyear.stepmap.data.WalkPathRepository;
 import com.finalyear.stepmap.dialogs.DialogManager;
 import com.finalyear.stepmap.model.Building;
 import com.finalyear.stepmap.model.Node;
+import com.finalyear.stepmap.model.Room;
 import com.finalyear.stepmap.model.WalkablePath;
 import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.state.AppState;
@@ -22,7 +24,6 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.util.Locale;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,6 +33,7 @@ public final class SearchScreen {
     private final AppState state;
     private final NodeRepository nodeRepository;
     private final WalkPathRepository walkPathRepository;
+    private final RoomRepository roomRepository;
     private final DialogManager dialogs;
     private final ScreenHost host;
 
@@ -42,6 +44,7 @@ public final class SearchScreen {
             AppState state,
             NodeRepository nodeRepository,
             WalkPathRepository walkPathRepository,
+            RoomRepository roomRepository,
             DialogManager dialogs,
             ScreenHost host
     ) {
@@ -49,6 +52,7 @@ public final class SearchScreen {
         this.state = state;
         this.nodeRepository = nodeRepository;
         this.walkPathRepository = walkPathRepository;
+        this.roomRepository = roomRepository;
         this.dialogs = dialogs;
         this.host = host;
     }
@@ -224,30 +228,11 @@ public final class SearchScreen {
                         return;
                     }
 
-                    // Retrieve all nodes on the selected floor.
-                    List<Node> floorNodes =
-                            nodeRepository.getNodes(currentFloorKey);
-
-                    // Filter nodes to include rooms matching the query.
+                    // Search persisted room records by the label on their linked node.
                     List<Node> matchingRooms = new ArrayList<>();
-
-                    String normalizedQuery =
-                            query.toLowerCase(Locale.ROOT);
-
-                    for (Node node : floorNodes) {
-
-                        if (!"ROOM".equals(node.getNodeType())) {
-                            continue;
-                        }
-
-                        String roomName = node.getName();
-
-                        if (roomName != null
-                                && roomName.toLowerCase(Locale.ROOT)
-                                .contains(normalizedQuery)) {
-
-                            matchingRooms.add(node);
-                        }
+                    for (Room room : roomRepository.searchRooms(currentFloorKey, query)) {
+                        Node roomNode = nodeRepository.findNode(room.getNodeId());
+                        if (roomNode != null) matchingRooms.add(roomNode);
                     }
 
                     // No matching rooms.

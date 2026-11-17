@@ -9,10 +9,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.finalyear.stepmap.data.NodeRepository;
+import com.finalyear.stepmap.data.RoomRepository;
 import com.finalyear.stepmap.data.WalkPathRepository;
 import com.finalyear.stepmap.database.DatabaseHelper;
 import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.model.Node;
+import com.finalyear.stepmap.model.Room;
 import com.finalyear.stepmap.model.WalkablePath;
 
 import org.junit.After;
@@ -39,6 +41,7 @@ public class NodePersistenceInstrumentedTest {
     private DatabaseHelper helper;
     private NodeRepository nodes;
     private WalkPathRepository paths;
+    private RoomRepository rooms;
 
     @Before
     public void setUp() {
@@ -61,7 +64,7 @@ public class NodePersistenceInstrumentedTest {
         assertEquals(first.getNodeId(), nodes.findNode(first.getNodeId()).getNodeId());
 
         Node updated = new Node(first.getNodeId(), "Updated", coordinate(30, 40),
-                "ROOM", "floor001", false);
+                "INTERSECTION", "floor001", false);
         assertTrue(nodes.updateNode("floor001", updated));
         assertEquals("Updated", nodes.findNode(first.getNodeId()).getName());
         assertEquals(30, nodes.findNode(first.getNodeId()).getCoordinate().getXCoord(), 0.001);
@@ -286,7 +289,8 @@ public class NodePersistenceInstrumentedTest {
     @Test
     public void failedManualNodeDeleteRollsBackEdgesAndNode() {
         Node a = manual("A", 0);
-        Node b = manual("B", 100);
+        Room room = rooms.createRoom("floor001", "B", null, coordinate(100, 0));
+        Node b = nodes.findNode(room.getNodeId());
         Node c = manual("C", 200);
         WalkPathRepository.SaveResult path = paths.saveConnection("floor001", Arrays.asList(a, b, c));
 
@@ -295,19 +299,13 @@ public class NodePersistenceInstrumentedTest {
         pedestrian.put("PED_NAME", "Test pedestrian");
         pedestrian.put("PED_GENDER", "unspecified");
         helper.getWritableDatabase().insertOrThrow("TB_PEDESTRIAN", null, pedestrian);
-        ContentValues room = new ContentValues();
-        room.put("ROOM_ID", "room002");
-        room.put("ROOM_NAME", "Test room");
-        room.put("ROOM_NUMBER", "T-002");
-        room.put("FK_FLOOR_ID", "floor001");
-        helper.getWritableDatabase().insertOrThrow("TB_ROOM", null, room);
         ContentValues track = new ContentValues();
         track.put("TRACK_ID", "track002");
         track.put("TRACK_START_TIMESTAMP", "2026-01-01T00:00:00Z");
         track.put("TRACK_END_TIMESTAMP", "2026-01-01T00:01:00Z");
         track.put("TRACK_TIMESTAMP", "2026-01-01T00:01:01Z");
         track.put("FK_PED_ID", "ped002");
-        track.put("FK_TRACK_ROOM_ID", "room002");
+        track.put("FK_TRACK_ROOM_ID", room.getRoomId());
         track.put("FK_CURR_FLOOR_ID", "floor001");
         track.put("FK_START_NODE_ID", b.getNodeId());
         helper.getWritableDatabase().insertOrThrow("TB_TRACK", null, track);
@@ -319,6 +317,7 @@ public class NodePersistenceInstrumentedTest {
             // Node, edge removals, and any regrouping must all roll back.
         }
         assertNotNull(nodes.findNode(b.getNodeId()));
+        assertNotNull(rooms.findRoom(room.getRoomId()));
         assertEquals(2, count("TB_EDGE", null));
         assertEquals(2, countConnection(path.getPath().getPathId()));
         assertEquals(1, paths.getPaths("floor001").size());
@@ -328,6 +327,7 @@ public class NodePersistenceInstrumentedTest {
         helper = new DatabaseHelper(context, TEST_DATABASE);
         nodes = new NodeRepository(helper);
         paths = new WalkPathRepository(helper, nodes);
+        rooms = new RoomRepository(helper, nodes, paths);
         helper.getWritableDatabase();
     }
 

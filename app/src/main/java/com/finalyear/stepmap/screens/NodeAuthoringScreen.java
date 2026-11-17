@@ -10,11 +10,13 @@ import com.finalyear.stepmap.FloorPlanView;
 import com.finalyear.stepmap.R;
 import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.data.NodeRepository;
+import com.finalyear.stepmap.data.RoomRepository;
 import com.finalyear.stepmap.data.WalkPathRepository;
 import com.finalyear.stepmap.dialogs.DialogManager;
 import com.finalyear.stepmap.model.Building;
 import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.model.Node;
+import com.finalyear.stepmap.model.Room;
 import com.finalyear.stepmap.model.WalkablePath;
 import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.state.AppState;
@@ -32,6 +34,7 @@ public final class NodeAuthoringScreen {
     private final AppState state;
     private final NodeRepository nodeRepository;
     private final WalkPathRepository walkPathRepository;
+    private final RoomRepository roomRepository;
     private final DialogManager dialogs;
     private final ScreenHost host;
 
@@ -62,6 +65,7 @@ public final class NodeAuthoringScreen {
             Activity activity,
             AppState state,
             NodeRepository nodeRepository, WalkPathRepository walkPathRepository,
+            RoomRepository roomRepository,
             DialogManager dialogs,
             ScreenHost host
     ) {
@@ -69,6 +73,7 @@ public final class NodeAuthoringScreen {
         this.state = state;
         this.nodeRepository = nodeRepository;
         this.walkPathRepository = walkPathRepository;
+        this.roomRepository = roomRepository;
         this.dialogs = dialogs;
         this.host = host;
     }
@@ -285,8 +290,15 @@ public final class NodeAuthoringScreen {
 
                 Node node;
                 try {
-                    node = nodeRepository.createNode(currentFloorKey, nodeName,
-                            pendingCoordinate, nodeType, false);
+                    if ("ROOM".equals(nodeType)) {
+                        Room room = roomRepository.createRoom(currentFloorKey, nodeName,
+                                null, pendingCoordinate);
+                        node = nodeRepository.findNode(room.getNodeId());
+                        if (node == null) throw new IllegalStateException("The room node could not be reloaded");
+                    } else {
+                        node = nodeRepository.createNode(currentFloorKey, nodeName,
+                                pendingCoordinate, nodeType, false);
+                    }
                 } catch (RuntimeException error) {
                     dialogs.showError("Node save failed", "The node could not be saved. " + error.getMessage());
                     return;
@@ -323,7 +335,10 @@ public final class NodeAuthoringScreen {
 
             Node nodeToDelete = selectedNode;
             dialogs.showConfirmation("Delete node",
-                    "Delete " + nodeToDelete.getName() + "? Connected path legs will also be removed; unaffected path segments and other manual nodes will remain.",
+                    "Delete " + nodeToDelete.getName() + "?" +
+                            ("ROOM".equals(nodeToDelete.getNodeType()) ? " Its room record and connected path legs will also be removed." :
+                                    " Connected path legs will also be removed.") +
+                            " Unaffected path segments and other manual nodes will remain.",
                     "Delete", () -> {
                         try {
                             if (!walkPathRepository.deleteNodeAndConnectedPaths(currentFloorKey,

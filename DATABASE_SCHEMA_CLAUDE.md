@@ -14,7 +14,7 @@ The database must support:
 - Storage of floor-plan image references and coordinate metadata.
 - Storage of manually created and automatically generated navigation nodes.
 - Storage of walkable path segments between nodes.
-- Room and entrance-node mapping.
+- Rooms linked one-to-one to ROOM-type navigation nodes.
 - Retrieval of navigation data for a selected floor.
 - Storage of completed navigation records.
 - Offline access without requiring a remote database.
@@ -157,6 +157,8 @@ Stores building information.
 The current FSKM seed uses the existing IDs `map001` and `build001`, with `MAP_NAME = 'FSKM'`, `BUILD_NAME = 'FSKM CS1 Building'`, and `BUILD_CAPTION = 'CS1 Building of Faculty of Computer and Mathematical Sciences'`.
 
 When a schema change is introduced, increment the database version and migrate existing records through `SQLiteOpenHelper.onUpgrade()`. Do not rely on changes to table creation SQL to update installed databases, and do not reset existing user data without approval.
+
+Schema version 4 replaces `TB_ROOM.ROOM_NAME` and `TB_ROOM.ROOM_NUMBER` with a required, unique `FK_NODE_ID`. During v3→v4 migration, each legacy room must have exactly one same-floor `NODE_TYPE = 'ROOM'` node whose `NODE_NAME` matches the old room number, and the old room name must agree with that node name. Orphan, missing, ambiguous, generated-node, duplicate-association, or label-mismatch records stop the migration with record identifiers and remediation guidance; associations are never guessed. The migration copies all `TB_TRACK` rows into the replacement table with its foreign keys intact, leaves foreign-key enforcement enabled, and runs `PRAGMA foreign_key_check` before completion. The SQLite upgrade transaction rolls back the schema and data changes if migration fails.
 
 ### 3.4 TB_FLOOR
 
@@ -353,22 +355,18 @@ A normal `UNIQUE(FK_EDGE_START, FK_EDGE_END)` constraint is insufficient because
 
 ### 3.8 TB_ROOM
 
-Stores room information and its associated entrance node.
+Stores room-specific attributes and a direct reference to its ROOM-type navigation node. The node's `NODE_NAME` is the sole room label.
 
 | Column | Data Type | Constraints | Description |
 |---|---|---|---|
 | ROOM_ID | TEXT | PK | Room identifier |
-| ROOM_NAME | TEXT | NOT NULL | Room name |
-| ROOM_NUMBER | TEXT | NOT NULL | Room number |
-| ROOM_PIN | TEXT | NULL | Room access PIN hash |
+| ROOM_PIN | TEXT | NULL | Optional room PIN hash |
 | FK_FLOOR_ID | TEXT | NOT NULL, FK → TB_FLOOR.FLOOR_ID | Associated floor |
+| FK_NODE_ID | TEXT | NOT NULL, UNIQUE, FK → TB_NODE.NODE_ID ON DELETE CASCADE | The room's unique ROOM-type node |
 
 **Notes:**
 
-Room locations are represented through navigation nodes.
-A room does not directly reference an entrance node.
-The administrator is responsible for creating the appropriate node and connecting it to the walkable navigation graph.
-Rooms without a connected navigation path are not reachable through the navigation system.
+Each room directly references one unique `TB_NODE` row. The linked node must have `NODE_TYPE = 'ROOM'` and the same `FK_FLOOR_ID` as the room; validate floor consistency in the application. `FK_NODE_ID` is unique, so one node cannot represent multiple room records. Deleting the linked node cascades to its room record. The administrator is responsible for connecting the node to the walkable navigation graph. Rooms without a connected navigation path are not reachable through the navigation system.
 
 ### 3.9 TB_TRACK
 
@@ -428,7 +426,7 @@ The application does not persist every PDR movement or intermediate position upd
 | TB_NODE → TB_EDGE | 1:M | A node may participate in multiple edges |
 | TB_ROOM → TB_TRACK | 1:M | A room may be the destination of multiple navigation records |
 | TB_PEDESTRIAN → TB_TRACK | 1:M | One pedestrian may have multiple completed navigation records |
-| TB_NODE → TB_ROOM | 1:M | A node may serve as the entrance for multiple rooms |
+| TB_NODE → TB_ROOM | 1:0..1 | A ROOM node may be linked to at most one room record through `TB_ROOM.FK_NODE_ID` |
 | TB_NODE → TB_TRACK | 1:M | A node may be the starting node for multiple tracking records |
 
 ### 4.1 Important relationship constraints
@@ -436,7 +434,7 @@ The application does not persist every PDR movement or intermediate position upd
 Some relationships require validation beyond ordinary foreign keys:
 
 - Both nodes in an edge must belong to the same floor.
-- A room's entrance node must belong to the same floor as the room.
+- A room's linked ROOM node must belong to the same floor as the room.
 - A tracking record's starting node, destination room, and selected floor must be consistent.
 - A node's floor identifier must agree with its associated floor record.
 
@@ -485,7 +483,7 @@ The algorithm uses:
 - Edges as graph connections.
 - `EDGE_WEIGHT` as the distance cost.
 
-The shortest path is calculated between the initial snapped node and the destination room's entrance node.
+The shortest path is calculated between the initial snapped node and the destination room's linked ROOM node.
 
 ---
 
@@ -625,9 +623,9 @@ All foreign-key references must point to valid records.
 
 ### 7.4 Room integrity
 
-- Every room must reference an existing entrance node.
-- The entrance node must belong to the same floor as the room.
-- The application must validate the entrance assignment before saving a room.
+- Every room must reference an existing ROOM-type node through its unique `FK_NODE_ID`.
+- The linked node must belong to the same floor as the room.
+- The application must validate node type and floor consistency when creating or updating a room association.
 
 ### 7.5 Indexing
 
@@ -642,7 +640,7 @@ Recommended indexes include:
 - `TB_EDGE.FK_EDGE_END`
 - `TB_EDGE.CONNECTION_ID`
 - `TB_ROOM.FK_FLOOR_ID`
-- `TB_ROOM.ROOM_ENTRANCE`
+- `TB_ROOM.FK_NODE_ID` (unique)
 - `TB_TRACK.FK_PED_ID`
 - `TB_TRACK.FK_CURR_FLOOR_ID`
 
@@ -791,9 +789,10 @@ The following decisions are considered agreed and should not be changed without 
 
 ### Room handling
 
-- Every room must have an assigned entrance node.
-- `ROOM_ENTRANCE` is NOT NULL.
-- A room's entrance node must belong to the same floor as the room.
+- Every room must reference exactly one existing ROOM-type node through `FK_NODE_ID`.
+- `FK_NODE_ID` is `NOT NULL` and `UNIQUE`; deleting its node cascades to the room record.
+- A room's linked node must belong to the same floor as the room.
+- `NODE_NAME` on the linked node is the only room name/number label; `TB_ROOM` has no `ROOM_NAME` or `ROOM_NUMBER` columns.
 
 ### Navigation and tracking
 
