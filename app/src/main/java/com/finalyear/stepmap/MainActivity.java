@@ -1,5 +1,6 @@
 package com.finalyear.stepmap;
 
+import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.view.View;
 import androidx.annotation.Nullable;
@@ -12,6 +13,7 @@ import com.finalyear.stepmap.data.BuildingRepository;
 import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.data.ProfileRepository;
 import com.finalyear.stepmap.data.WalkPathRepository;
+import com.finalyear.stepmap.database.DatabaseHelper;
 import com.finalyear.stepmap.dialogs.DialogManager;
 import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.navigation.ScreenNavigator;
@@ -159,6 +161,12 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 break;
         }
         applySystemInsets();
+
+        DatabaseHelper dbHelper = new DatabaseHelper(this);
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+
+        db.close();
+        dbHelper.close();
     }
 
     private void applySystemInsets() {

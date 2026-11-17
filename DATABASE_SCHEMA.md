@@ -1,714 +1,730 @@
-# DATABASE_SCHEMA.md
+# StepMap Database Schema
 
-# GPS-Free Indoor Navigation Using PDR for FSKM Building
+## 1. Overview
 
-## 1. Database Overview
+StepMap is an Android-based indoor navigation application that uses Pedestrian Dead Reckoning (PDR) and a predefined floor plan to provide GPS-free indoor navigation.
 
-### 1.1 Purpose
+The application uses a local SQLite database to store building information, floor plans, pedestrian information, navigation nodes, walkable path segments, rooms, and completed navigation records.
 
-This document defines the proposed SQLite database schema for the GPS-Free Indoor Navigation Using PDR for FSKM Building project.
+### 1.1 Database objectives
 
-The database supports:
+The database must support:
 
-- Pedestrian and administrator records.
-- Map, building, floor, and room metadata.
-- Floor-plan asset references.
-- Navigation nodes and graph edges for Dijkstra's shortest-path algorithm.
-- Completed navigation tracking records for navigation history and research evaluation.
-- Map, building, floor, and room access restrictions.
+- Building, floor, and map management.
+- Storage of floor-plan image references and coordinate metadata.
+- Storage of manually created and automatically generated navigation nodes.
+- Storage of walkable path segments between nodes.
+- Room and entrance-node mapping.
+- Retrieval of navigation data for a selected floor.
+- Storage of completed navigation records.
+- Offline access without requiring a remote database.
 
-### 1.2 Database Requirements
+### 1.2 Database environment
 
-- **Database engine:** SQLite.
-- **Storage:** Local application storage on the Android device.
-- **Connectivity:** Offline-first. Navigation and database operations must not depend on an external network or cloud database.
-- **Platform:** Native Android application developed using Java and XML layouts in Android Studio.
-- **Target device:** Redmi 13, with compatibility considerations for Android 14 and modern Android devices.
-- **Foreign-key enforcement:** Must be enabled on every relevant database connection.
-- **Data access:** Use appropriate database access classes, parameterized queries, transactions, and application-level validation.
-- **Performance:** Cache frequently used map metadata, nodes, and edges in application memory where appropriate.
-- **PDR integration:** The core PDR engine and sensor-processing algorithms are deferred for later integration from an external GitHub repository. The database schema must not be treated as proof that PDR has been implemented.
-
-### 1.3 Navigation Context
-
-The current navigation target is:
-
-| Item | Specification |
+| Item | Description |
 |---|---|
-| Project | GPS-Free Indoor Navigation Using PDR for FSKM Building |
-| Institution | Universiti Teknologi MARA (UiTM) |
-| Building | FSKM CS1 Building |
-| Floor | Floor 2 |
-| Target area code | `B0103A-02` |
-| Floor-plan scale | Stated as 1:400 |
-| Navigation method | Pedestrian Dead Reckoning (PDR), map matching, and Dijkstra's algorithm |
-
-The floor-plan image dimensions, coordinate interpretation, and physical scale must be verified before converting image coordinates into physical distances or using those distances as edge weights.
-
-### 1.4 Schema Change Policy
-
-Existing table and column names must be preserved unless a change has been explicitly approved.
-
-The specifications in this document distinguish between:
-
-- **Proposed requirements:** Explicitly described database behaviour and constraints.
-- **Provisional assumptions:** Decisions that still require confirmation.
-- **Approved changes:** Changes explicitly authorized by the project owner.
-
-Codex and other coding agents must inspect the existing database implementation before modifying it. They must not silently rename columns, add tables, change relationships, introduce dependencies, or replace the schema.
-
-Changes that affect the data model, foreign-key relationships, access-control inheritance, tracking semantics, or future PDR integration require explicit approval before implementation.
+| Database | SQLite |
+| Platform | Android |
+| Programming language | Java |
+| Minimum Android SDK | API 24 |
+| Application architecture | Offline-first |
+| Navigation algorithm | Dijkstra's algorithm |
+| Coordinate system | Original floor-plan image pixels |
 
 ---
 
-## 2. Table Definitions
+## 2. ID Conventions
 
-This section defines the proposed SQLite schema. Existing table and column names are preserved unless an additional attribute has been explicitly approved.
+All IDs are stored as `TEXT` values.
 
-The data types, defaults, and constraints below are proposed specifications for implementation. Remaining assumptions are identified explicitly.
+### 2.1 General ID format
 
-### 2.0 SQLite Schema Conventions
+Most table IDs use a three-digit numerical sequence.
 
-| Convention | Meaning |
+| Entity | Example ID |
 |---|---|
-| `TEXT` | Strings, identifiers, timestamps, and asset references |
-| `INTEGER` | Whole numbers and counters |
-| `REAL` | Decimal values, coordinates, and traversal weights |
-| `NULL` | A missing or inapplicable value |
-| `CURRENT_TIMESTAMP` | SQLite's default UTC timestamp, stored as text in `YYYY-MM-DD HH:MM:SS` format |
-| `PRIMARY KEY` | Uniquely identifies a record |
-| `FOREIGN KEY` | Enforces a relationship with another table when foreign-key enforcement is enabled |
-| `UNIQUE` | Prevents duplicate values |
-| `CHECK` | Validates values against specified conditions |
+| Pedestrian | `ped001` |
+| Administrator | `adm001` |
+| Map | `map001` |
+| Building | `build001` |
+| Floor | `floor001` |
+| Room | `room001` |
+| Edge | `edge001` |
+| Track | `track001` |
 
-A default value does not replace validation. For example, a default age of `0` must not be interpreted as a verified age.
+IDs are generated using application-managed counters.
 
-### ID generation
+The application must check that a generated ID does not already exist before inserting a record. Primary key constraints provide an additional safeguard against duplicate IDs.
 
-| Table | Proposed ID format | Example |
+### 2.2 Node ID format
+
+Node IDs use separate prefixes to distinguish manually created nodes from automatically generated nodes.
+
+| Node category | Format | Examples |
 |---|---|---|
-| `TB_PEDESTRIAN` | `ped` + incremental number | `ped1` |
-| `TB_ADMIN` | `adm` + incremental number | `adm1` |
-| `TB_MAP` | `map` + incremental number | `map1` |
-| `TB_BUILDING` | `build` + incremental number | `build1` |
-| `TB_FLOOR` | `floor` + incremental number | `floor1` |
-| `TB_ROOM` | `room` + incremental number | `room1` |
-| `TB_NODE` | `node` + incremental number | `node1` |
-| `TB_EDGE` | `edge` + incremental number | `edge1` |
-| `TB_TRACK` | `track` + incremental number | `track1` |
-
-IDs will be generated by the application or a controlled database mechanism.
-
-Fixed defaults such as `ped0000` must not be reused for every record because primary keys must remain unique. ID generation must also remain safe when multiple records are created in succession.
-
-### 2.1 `TB_PEDESTRIAN`
-
-**Purpose:** Stores information about standard users of the navigation application. Height may support an approved stride-length estimation or calibration method.
-
-| Column | SQLite data type | Default | Constraints |
-|---|---|---|---|
-| `PED_ID` | `TEXT` | Generated | Primary key; unique; follows the `ped` + incremental number convention |
-| `PED_NAME` | `TEXT` | `'user'` | Not null; non-empty |
-| `PED_AGE` | `INTEGER` | `0` | Not null; between 0 and 999 |
-| `PED_HEIGHT_CM` | `REAL` | `0.00` | Not null; between 0 and 9999.99 |
-| `PED_GENDER` | `TEXT` | `'unspecified'` | Not null; no predefined permitted-value restriction |
-| `PED_DEVICE_ID` | `TEXT` | `'unspecified'` | Not null; follows the approved device-identifier format |
-
-**Implementation notes:**
-
-- The supplied age and height limits are retained provisionally. Realistic validation ranges should be established before implementation.
-- Consider using `NULL` for unknown age or height rather than treating zero as a genuine measurement.
-- `PED_DEVICE_ID` should be an application-specific identifier unless a stronger device-identification requirement is established.
-- Avoid collecting persistent device identifiers that are unnecessary for the application's functionality.
-- Height-based stride estimation must not be claimed as functional until the chosen method has been integrated and tested.
-- Do not implement a new stride-length algorithm as part of the database work.
-
-### 2.2 `TB_ADMIN`
-
-**Purpose:** Stores administrative account information for managing maps, buildings, floors, restricted zones, and permissions.
-
-| Column | SQLite data type | Default | Constraints |
-|---|---|---|---|
-| `ADMIN_ID` | `TEXT` | Generated | Primary key; unique; follows the `adm` + incremental number convention |
-| `ADMIN_USERNAME` | `TEXT` | `'admin'` | Not null; non-empty; unique under the selected case-sensitivity policy |
-| `ADMIN_PASSWORD` | `TEXT` | None | Not null; non-empty; stores a secure password hash, never plaintext |
-
-**Security requirements:**
-
-- Use a suitable password-hashing algorithm such as Argon2id or scrypt, with unique salts and appropriate parameters.
-- Never store or log plaintext passwords.
-- Do not use an ordinary fast hash such as SHA-256 alone for password storage.
-- Ensure username uniqueness is enforced consistently.
-- Do not use a shared default administrator password in a production build.
-- Treat local authorization as a device-local access mechanism, not protection against an attacker who fully controls the device.
-
-The existing `ADMIN_PASSWORD` column name is retained for continuity. Its stored value must be a password hash in an appropriately defined format.
-
-The password-hash format, algorithm parameters, and any library dependency must be decided before implementation. Adding a password-hashing dependency must not bypass the project's approval requirements.
-
-### 2.3 `TB_MAP`
-
-**Purpose:** Stores map metadata, administrative ownership, and map-level access restrictions.
-
-| Column | SQLite data type | Default | Constraints |
-|---|---|---|---|
-| `MAP_ID` | `TEXT` | Generated | Primary key; unique; follows the `map` + incremental number convention |
-| `MAP_NAME` | `TEXT` | `'map'` | Not null; non-empty; proposed rule permits letters, numbers, and spaces |
-| `MAP_CREATE_DATE` | `TEXT` | `CURRENT_TIMESTAMP` | Not null; consistent timestamp format |
-| `MAP_PIN` | `TEXT` | `NULL` | Nullable; when present, stores a securely hashed PIN |
-| `FK_ADMIN_ID` | `TEXT` | None | Not null; foreign key referencing `TB_ADMIN.ADMIN_ID` |
-
-**Relationships:**
-
-- One administrator may manage multiple maps.
-- Each map references one administrator.
-
-**Access-control behaviour:**
-
-- Public maps have `MAP_PIN = NULL`.
-- Restricted maps have a stored PIN hash.
-- Authorized staff receive the PIN from an administrator and enter it to request access.
-- The application verifies the entered PIN against the stored hash.
-- A PIN must not be stored as plaintext.
-- Map restrictions apply to the map's contents and must be enforced wherever those contents are accessed.
-
-A `NULL` PIN means the map has no additional PIN of its own. It does not automatically override any restrictions imposed by another applicable authorization rule.
-
-### 2.4 `TB_BUILDING`
-
-**Purpose:** Represents a physical building associated with a map and administrator.
-
-| Column | SQLite data type | Default | Constraints |
-|---|---|---|---|
-| `BUILD_ID` | `TEXT` | Generated | Primary key; unique; follows the `build` + incremental number convention |
-| `BUILD_NAME` | `TEXT` | None | Not null; non-empty |
-| `BUILD_FLOORS` | `INTEGER` | None | Not null; greater than or equal to 1, assuming this represents the floor count |
-| `BUILD_PIN` | `TEXT` | `NULL` | Nullable; when present, stores a securely hashed PIN |
-| `FK_MAP_ID` | `TEXT` | None | Not null; foreign key referencing `TB_MAP.MAP_ID` |
-| `FK_ADMIN_ID` | `TEXT` | None | Not null; foreign key referencing `TB_ADMIN.ADMIN_ID` |
-
-**Relationships:**
-
-- One map may be associated with multiple buildings.
-- One administrator may manage multiple buildings.
-- Each building belongs to one map and references one administrator under this proposed design.
-
-**Access-control behaviour:**
-
-- Public buildings have `BUILD_PIN = NULL`.
-- Restricted buildings have a stored PIN hash.
-- A restricted parent map also restricts access to its buildings and their contents.
-- An additional building PIN may be required when a building has its own restriction.
-
-`BUILD_FLOORS` is provisionally treated as a numeric floor count. Individual floor records are stored in `TB_FLOOR`.
-
-The floor count should be validated against the associated `TB_FLOOR` records if both are retained. Whether this consistency check belongs in application logic or a database mechanism remains an implementation decision.
-
-### 2.5 `TB_FLOOR`
-
-**Purpose:** Stores individual floor information, floor-plan references, and floor-level access restrictions.
-
-| Column | SQLite data type | Default | Constraints |
-|---|---|---|---|
-| `FLOOR_ID` | `TEXT` | Generated | Primary key; unique; follows the `floor` + incremental number convention |
-| `FLOOR_NUMBER` | `TEXT` | None | Not null; non-empty; permits values such as `G`, `1`, `2`, or `B1` |
-| `FLOOR_PLAN` | `TEXT` | `NULL` | Nullable; stores a managed asset reference or file path |
-| `FLOOR_PIN` | `TEXT` | `NULL` | Nullable; when present, stores a securely hashed PIN |
-| `FK_BUILD_ID` | `TEXT` | None | Not null; foreign key referencing `TB_BUILDING.BUILD_ID` |
-| `FK_ADMIN_ID` | `TEXT` | None | Not null; foreign key referencing `TB_ADMIN.ADMIN_ID` |
-
-**Relationships:**
-
-- One building may contain multiple floors.
-- One administrator may manage multiple floors.
-- Each floor belongs to one building and references one administrator under this proposed design.
-
-**Floor-plan storage decision:**
-
-`FLOOR_PLAN` will store an asset reference in SQLite rather than the image bytes themselves.
-
-The image will be maintained as a separate, managed asset, and the database will store its path or resource identifier. The application must ensure that the reference remains valid and that the asset is available when required.
-
-The current navigation target is FSKM CS1 Building, Floor 2, area `B0103A-02`, using the supplied floor plan with a stated scale of 1:400.
-
-The image dimensions and scale must be verified before converting image coordinates into physical distances. A stored asset reference alone does not establish that the image is correctly scaled or suitable for navigation.
-
-**Access-control behaviour:**
-
-- A restricted parent building restricts access to its floors.
-- An additional floor PIN may be required for a specifically restricted floor.
-- A floor PIN must not override a restriction imposed by its parent building or map.
-
-### 2.6 `TB_ROOM`
-
-**Purpose:** Stores rooms and navigation destinations on a floor.
-
-| Column | SQLite data type | Default | Constraints |
-|---|---|---|---|
-| `ROOM_ID` | `TEXT` | Generated | Primary key; unique; follows the `room` + incremental number convention |
-| `ROOM_NUM_NAME` | `TEXT` | None | Not null; non-empty |
-| `ROOM_PIN` | `TEXT` | `NULL` | Nullable; when present, stores a securely hashed PIN |
-| `ROOM_ENTRANCE` | `TEXT` | None | Foreign key referencing `TB_NODE.NODE_ID`; nullability depends on whether every room must have a mapped entrance |
-| `FK_FLOOR_ID` | `TEXT` | None | Not null; foreign key referencing `TB_FLOOR.FLOOR_ID` |
-
-**Relationships:**
-
-- One floor may contain multiple rooms.
-- Each room belongs to one floor.
-- `ROOM_ENTRANCE` is a formal foreign key to `TB_NODE.NODE_ID`.
-
-**Implementation requirements:**
-
-- The entrance node must exist when `ROOM_ENTRANCE` is populated.
-- The entrance node should belong to the same floor as the room.
-- The same-floor condition requires additional validation or an appropriately designed composite foreign key.
-- A restricted parent floor or building also restricts access to its rooms.
-- An optional room PIN adds a further restriction and cannot override restrictions imposed by parent resources.
-
-The schema must not silently assume that every room has an entrance node before the floor plan and navigation graph have been mapped.
-
-### 2.7 `TB_NODE`
-
-**Purpose:** Stores coordinate nodes representing walkable positions on a floor plan. These nodes form the vertices of the navigation graph.
-
-| Column | SQLite data type | Default | Constraints |
-|---|---|---|---|
-| `NODE_ID` | `TEXT` | Generated | Primary key; unique; follows the `node` + incremental number convention |
-| `X_COORD` | `REAL` | None | Not null; non-negative; within the defined floor-plan coordinate bounds |
-| `Y_COORD` | `REAL` | None | Not null; non-negative; within the defined floor-plan coordinate bounds |
-| `NODE_TYPE` | `TEXT` | None | Not null; restricted to approved node classifications |
-| `FK_FLOOR_ID` | `TEXT` | None | Not null; foreign key referencing `TB_FLOOR.FLOOR_ID` |
-
-**Implementation requirements:**
-
-- Use the top-left corner of the floor-plan image as the proposed coordinate origin, with X increasing to the right and Y increasing downward.
-- Use a consistent coordinate system. Pixel coordinates are a practical starting point for map matching.
-- Verify the image dimensions and the interpretation of the 1:400 scale before calculating physical distances.
-- Define permitted `NODE_TYPE` values, such as `junction`, `entrance`, `destination`, and `corridor`.
-- Ensure that nodes represent walkable positions and do not lie inside walls or other impassable areas.
-- Do not invent coordinates or claim that they match the actual building without verification.
-- Ensure node references used by room entrances and graph edges refer to valid nodes.
-- Preserve the distinction between a node's image coordinates and the pedestrian's estimated position during live PDR tracking.
-
-The exact node classifications and coordinate bounds remain provisional until the floor-plan representation is confirmed.
-
-### 2.8 `TB_EDGE`
-
-**Purpose:** Represents connections between navigation nodes and stores traversal weights for Dijkstra's shortest-path algorithm.
-
-| Column | SQLite data type | Default | Constraints |
-|---|---|---|---|
-| `EDGE_ID` | `TEXT` | Generated | Primary key; unique; follows the `edge` + incremental number convention |
-| `EDGE_WEIGHT` | `REAL` | None | Not null; non-negative |
-| `FK_EDGE_START` | `TEXT` | None | Not null; foreign key referencing `TB_NODE.NODE_ID` |
-| `FK_EDGE_END` | `TEXT` | None | Not null; foreign key referencing `TB_NODE.NODE_ID` |
-
-**Relationships:**
-
-- Each edge connects a starting node to an ending node.
-- A node may participate in multiple edges as either a start or an end node.
-
-**Implementation requirements:**
-
-- Define whether `EDGE_WEIGHT` represents pixel distance, calibrated physical distance, or another non-negative traversal cost. Physical distance is recommended once the map scale has been verified.
-- Both node references must point to valid nodes.
-- Prevent self-connections where they are not meaningful.
-- Prevent duplicate directed edges with a unique constraint on `(FK_EDGE_START, FK_EDGE_END)`, unless parallel edges are explicitly required.
-- Decide whether bidirectional travel is represented by two directed edges or another explicitly defined convention.
-- Ensure edges represent physically walkable paths rather than mere geometric proximity.
-- Validate graph connectivity and destination reachability before using the graph for actual navigation.
-
-Dijkstra's algorithm requires non-negative edge weights. The application must not treat two nearby nodes as connected merely because their coordinates are close. Wall boundaries and actual walkable routes must be considered when the graph is created and validated.
-
-### 2.9 `TB_TRACK`
-
-**Purpose:** Stores completed navigation tracking records for evaluation and navigation history.
-
-PDR position estimates are maintained temporarily in application memory during navigation. The database is not updated for every movement. A tracking record is saved only after the user successfully arrives at the intended destination.
-
-#### Attributes
-
-| Column | SQLite data type | Default | Constraints |
-|---|---|---|---|
-| `TRACK_ID` | `TEXT` | Generated | Primary key; unique; follows the `track` + incremental number convention |
-| `CURR_X` | `REAL` | None | Not null; valid final X-coordinate within the defined floor-plan bounds |
-| `CURR_Y` | `REAL` | None | Not null; valid final Y-coordinate within the defined floor-plan bounds |
-| `FK_TRACK_ROOM_ID` | `TEXT` | None | Not null; foreign key referencing `TB_ROOM.ROOM_ID`; represents the intended destination room |
-| `FK_PED_ID` | `TEXT` | None | Not null; foreign key referencing `TB_PEDESTRIAN.PED_ID` |
-| `FK_CURR_FLOOR_ID` | `TEXT` | None | Not null; foreign key referencing `TB_FLOOR.FLOOR_ID` |
-| `TRACK_TIMESTAMP` | `TEXT` | `CURRENT_TIMESTAMP` | Not null; records when the tracking record is saved |
-| `TRACK_START_TIMESTAMP` | `TEXT` | None | Not null; records when navigation starts |
-| `TRACK_END_TIMESTAMP` | `TEXT` | None | Not null; records when successful arrival is detected |
-
-The three timestamp attributes are explicitly included in the proposed schema.
-
-#### Timestamp semantics
-
-- `TRACK_START_TIMESTAMP` records the start of the navigation session.
-- `TRACK_END_TIMESTAMP` records the time the application determines that the user has successfully arrived at the destination.
-- `TRACK_TIMESTAMP` records when the completed tracking record is persisted to SQLite.
-
-All timestamps should use a consistent representation, preferably UTC, with a defined precision. If sub-second precision is needed for evaluation, the timestamp format must preserve it.
-
-`TRACK_TIMESTAMP` is distinct from `TRACK_END_TIMESTAMP` because database persistence may occur after arrival has been detected.
-
-#### Tracking workflow
-
-1. The pedestrian selects a destination room.
-2. The application obtains the relevant map, floor, node, and edge information.
-3. The application estimates the pedestrian's position using PDR and performs the required map matching when the relevant engine has been integrated.
-4. Current coordinates are updated in application memory. These updates do not cause a database write for every movement.
-5. The application determines that the pedestrian has successfully arrived at the intended destination.
-6. The application saves one completed tracking record containing the final estimated coordinates, pedestrian reference, intended destination room, current floor, navigation start and end timestamps, and record-save timestamp.
-7. The completed record is retained for navigation history and research evaluation.
-
-#### Performance requirements
-
-- Do not persist every PDR movement update.
-- Save a record only after successful arrival under the approved workflow.
-- Use a transaction when inserting the completed record.
-- Ensure that the final coordinates and associated references are valid and consistent.
-- Treat stored coordinates as estimated positions, not guaranteed exact physical locations.
-- Do not create fake tracking records merely to populate the database during development.
-- Until PDR and arrival detection are integrated, use clearly identified test data rather than claiming the completed tracking workflow is functional.
-
-#### Tracking-history retention
-
-Completed tracking records are retained for evaluation and navigation history.
-
-The implementation must define an appropriate retention policy and protect stored history from unauthorized access. Deletion behaviour must be explicitly designed rather than silently cascading when a pedestrian, room, or other referenced record is deleted.
-
-The current schema does not include a separate session identifier because the approved workflow stores one record per successfully completed navigation session. If this changes, a session identifier may be introduced through a separately approved schema revision.
-
-**Important semantic constraint:** `CURR_X` and `CURR_Y` represent the final estimated coordinates for a completed session, not a sequence of movement samples. If later research requirements require step-by-step trajectory reconstruction, that would require a separately reviewed design rather than repeated writes to `TB_TRACK`.
-
-### 2.10 Access-Control Inheritance
-
-Access restrictions follow a parent-to-child model.
-
-The hierarchy is:
-
-`TB_MAP` → `TB_BUILDING` → `TB_FLOOR` → `TB_ROOM`
-
-**Rules:**
-
-1. A public parent resource does not automatically make a restricted child public.
-2. A restricted parent prevents access to its protected descendants unless the application explicitly implements a more restrictive, well-defined authorization model.
-3. A child resource may have an additional PIN, even when its parent is public.
-4. A child PIN does not bypass a parent restriction.
-5. A `NULL` PIN means that the resource has no additional PIN of its own. It does not mean that the resource is automatically accessible regardless of parent restrictions.
-6. PINs must be stored as secure hashes, not plaintext.
-7. The application must enforce the complete access-control chain before revealing restricted maps, floor plans, room details, or navigation data.
-
-The implementation should verify the supplied PIN at the relevant resource level and preserve parent restrictions throughout the authorization process.
-
-The database schema stores the relevant ownership and PIN-hash information. The application is responsible for implementing the authorization workflow and ensuring that protected data is not exposed through alternate screens, queries, or navigation paths.
+| Manual node | `NODE_###` | `NODE_001`, `NODE_002` |
+| Generated node | `AUTO_###` | `AUTO_001`, `AUTO_002` |
+
+**Important conventions:**
+
+- Node IDs do not contain building or floor identifiers.
+- `FK_FLOOR_ID` identifies the floor associated with a node.
+- Manual and generated nodes use separate application-managed sequences.
+- `IS_AUTO_GENERATED` independently identifies whether a node was generated automatically.
 
 ---
 
-## 3. Relationships and Cardinality
+## 3. Table Definitions
 
-The following relationships are proposed for the database.
+The database consists of nine tables:
 
-| Parent table | Child table | Relationship | Foreign-key relationship |
+1. `TB_ADMIN`
+2. `TB_MAP`
+3. `TB_BUILDING`
+4. `TB_FLOOR`
+5. `TB_PEDESTRIAN`
+6. `TB_NODE`
+7. `TB_EDGE`
+8. `TB_ROOM`
+9. `TB_TRACK`
+
+### 3.1 TB_ADMIN
+
+Stores administrator account information.
+
+| Column | Data Type | Constraints | Description |
 |---|---|---|---|
-| `TB_ADMIN` | `TB_MAP` | One-to-many | `TB_MAP.FK_ADMIN_ID` → `TB_ADMIN.ADMIN_ID` |
-| `TB_ADMIN` | `TB_BUILDING` | One-to-many | `TB_BUILDING.FK_ADMIN_ID` → `TB_ADMIN.ADMIN_ID` |
-| `TB_ADMIN` | `TB_FLOOR` | One-to-many | `TB_FLOOR.FK_ADMIN_ID` → `TB_ADMIN.ADMIN_ID` |
-| `TB_MAP` | `TB_BUILDING` | One-to-many | `TB_BUILDING.FK_MAP_ID` → `TB_MAP.MAP_ID` |
-| `TB_BUILDING` | `TB_FLOOR` | One-to-many | `TB_FLOOR.FK_BUILD_ID` → `TB_BUILDING.BUILD_ID` |
-| `TB_FLOOR` | `TB_ROOM` | One-to-many | `TB_ROOM.FK_FLOOR_ID` → `TB_FLOOR.FLOOR_ID` |
-| `TB_FLOOR` | `TB_NODE` | One-to-many | `TB_NODE.FK_FLOOR_ID` → `TB_FLOOR.FLOOR_ID` |
-| `TB_NODE` | `TB_EDGE` | One-to-many as edge start | `TB_EDGE.FK_EDGE_START` → `TB_NODE.NODE_ID` |
-| `TB_NODE` | `TB_EDGE` | One-to-many as edge end | `TB_EDGE.FK_EDGE_END` → `TB_NODE.NODE_ID` |
-| `TB_NODE` | `TB_ROOM` | One-to-many as entrance | `TB_ROOM.ROOM_ENTRANCE` → `TB_NODE.NODE_ID` |
-| `TB_PEDESTRIAN` | `TB_TRACK` | One-to-many | `TB_TRACK.FK_PED_ID` → `TB_PEDESTRIAN.PED_ID` |
-| `TB_ROOM` | `TB_TRACK` | One-to-many | `TB_TRACK.FK_TRACK_ROOM_ID` → `TB_ROOM.ROOM_ID` |
-| `TB_FLOOR` | `TB_TRACK` | One-to-many | `TB_TRACK.FK_CURR_FLOOR_ID` → `TB_FLOOR.FLOOR_ID` |
+| ADMIN_ID | TEXT | PK | Administrator identifier |
+| ADMIN_USERNAME | TEXT | NOT NULL, UNIQUE | Administrator username |
+| ADMIN_PASSWORD | TEXT | NOT NULL | Hashed administrator password |
 
-### Relationship consistency requirements
+**Notes:**
 
-- Every foreign-key value must reference an existing record.
-- A room's entrance node should belong to the same floor as that room.
-- The floor referenced by a tracking record must be consistent with the intended destination room's floor under the approved navigation workflow.
-- Each edge must connect valid navigation nodes. Under the current design, both endpoints should belong to the same floor unless multi-floor navigation is explicitly approved.
-- The application must not assume that foreign-key validity alone guarantees a physically valid navigation route.
-- Any change to the cardinalities or relationships above requires review before implementation.
+- Administrator passwords must never be stored as plaintext.
+- Passwords are hashed using PBKDF2-HMAC-SHA-256.
+- Each password must have its own randomly generated salt.
+- Hash configuration and salt information must be stored alongside the derived hash.
+
+### 3.2 TB_MAP
+
+Stores map information and map-level access information.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| MAP_ID | TEXT | PK | Map identifier |
+| MAP_NAME | TEXT | NOT NULL | Map name |
+| MAP_CREATED_DATE | TEXT | NOT NULL | Map creation timestamp |
+| MAP_PIN | TEXT | NULL | Hashed map PIN |
+| FK_ADMIN_ID | TEXT | FK → TB_ADMIN.ADMIN_ID | Administrator responsible for the map |
+
+**Notes:**
+
+- `MAP_PIN` must store a hash, not the original PIN.
+- `FK_ADMIN_ID` identifies the administrator responsible for the map.
+
+### 3.3 TB_BUILDING
+
+Stores building information.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| BUILD_ID | TEXT | PK | Building identifier |
+| BUILD_NAME | TEXT | NOT NULL | Building name |
+| BUILD_PIN | TEXT | NULL | Building access PIN hash |
+| FK_MAP_ID | TEXT | FK → TB_MAP.MAP_ID | Associated map |
+
+**Notes:**
+
+- `BUILD_FLOORS` is intentionally excluded. The number of floors is derived by counting the associated `TB_FLOOR` records.
+- `FK_ADMIN_ID` is intentionally excluded because administrator responsibility is represented at the map level and individually at the floor level.
+
+### 3.4 TB_FLOOR
+
+Stores floor information, floor-plan references, and coordinate-scale metadata.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| FLOOR_ID | TEXT | PK | Floor identifier |
+| FLOOR_NUMBER | INTEGER | NOT NULL | Floor number |
+| FLOOR_MAP_IMAGE | TEXT | NOT NULL | Floor-plan image asset reference |
+| FLOOR_PIN | TEXT | NULL | Floor access PIN hash |
+| FLOOR_MAP_WIDTH_PX | INTEGER | NOT NULL, CHECK > 0 | Original floor-plan image width |
+| FLOOR_MAP_HEIGHT_PX | INTEGER | NOT NULL, CHECK > 0 | Original floor-plan image height |
+| FLOOR_METRES_PER_PIXEL | REAL | NOT NULL, CHECK > 0 | Conversion scale from pixels to metres |
+| FK_BUILD_ID | TEXT | FK → TB_BUILDING.BUILD_ID | Associated building |
+| FK_ADMIN_ID | TEXT | FK → TB_ADMIN.ADMIN_ID | Administrator responsible for the floor |
+
+**Notes:**
+
+- Floor-plan dimensions refer to the original image dimensions, not resized display dimensions.
+- `FLOOR_METRES_PER_PIXEL` converts pixel distances into physical distances.
+- Scale metadata is stored in `TB_FLOOR`, avoiding a separate metadata table.
+- The number of floors belonging to a building is derived from its floor records.
+- `FK_ADMIN_ID` is retained because each floor can have its own administrator, independently of other floors in the same building.
+- Different floors within the same building may be created or managed by different administrators.
+
+**Current scale:**
+
+The current implementation uses:
+
+`0.054834 metres per original image pixel`
+
+This value is accepted for the current development stage and may be updated after further floor-plan verification.
+
+### 3.5 TB_PEDESTRIAN
+
+Stores pedestrian profile information used by the application.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| PED_ID | TEXT | PK | Pedestrian identifier |
+| PED_NAME | TEXT | NOT NULL | Pedestrian name |
+| PED_AGE | INTEGER | NULL | Pedestrian age |
+| PED_HEIGHT_CM | REAL | NULL | Pedestrian height in centimetres |
+| PED_GENDER | TEXT | NOT NULL | Pedestrian gender |
+
+**Notes:**
+
+- `PED_AGE` and `PED_HEIGHT_CM` allow NULL values.
+- If provided, age and height must satisfy reasonable validation ranges.
+- The current onboarding interface may still require age and height from the user. Database nullability allows missing values to be represented when necessary.
+- `PED_DEVICE_ID` is excluded because persistent device identification is not required by the current application scope.
+
+### 3.6 TB_NODE
+
+Stores navigation nodes representing positions on the floor plan.
+
+Both manually created nodes and automatically generated intermediate nodes are stored in this table.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| NODE_ID | TEXT | PK | Node identifier |
+| NODE_NAME | TEXT | NULL | Node name |
+| NODE_TYPE | TEXT | NOT NULL | Node classification |
+| NODE_X | REAL | NOT NULL | X-coordinate in original image pixels |
+| NODE_Y | REAL | NOT NULL | Y-coordinate in original image pixels |
+| IS_AUTO_GENERATED | INTEGER | NOT NULL, DEFAULT 0, CHECK IN (0,1) | Identifies generated nodes |
+| FK_FLOOR_ID | TEXT | NOT NULL, FK → TB_FLOOR.FLOOR_ID | Associated floor |
+
+**Node types currently used in the Java implementation:**
+
+- `INTERSECTION`
+- `ROOM`
+- `ENTRANCE`
+
+**Notes:**
+
+1. Manual nodes are created and positioned by the administrator.
+2. Automatically generated nodes are inserted between manually selected endpoint nodes.
+3. Generated nodes are used by the routing algorithm and map-matching process.
+4. Generated nodes are displayed as small grey dots and are not directly clickable by the user.
+5. `IS_AUTO_GENERATED` distinguishes generated nodes from manually created nodes independently of `NODE_TYPE`.
+6. Coordinates are stored relative to the original floor-plan image.
+7. `NODE_NAME` is retained to match the Java `Node` model and support node identification.
+8. `NODE_ID` uses `NODE_###` for manual nodes and `AUTO_###` for generated nodes.
+
+**Generated node placement:**
+
+Intermediate nodes are generated at approximately five-metre intervals along an authored connection.
+
+The generation process uses the floor's metres-per-pixel scale to determine the corresponding pixel interval.
+
+### 3.7 TB_EDGE
+
+Stores individual walkable path segments connecting two adjacent nodes.
+
+An edge represents one physical segment, not an entire manually authored connection.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| EDGE_ID | TEXT | PK | Edge identifier |
+| CONNECTION_ID | TEXT | NOT NULL | Groups segments from one authored connection |
+| EDGE_WEIGHT | REAL | NOT NULL, CHECK > 0 | Physical distance between connected nodes in metres |
+| FK_EDGE_START | TEXT | NOT NULL, FK → TB_NODE.NODE_ID | Starting node |
+| FK_EDGE_END | TEXT | NOT NULL, FK → TB_NODE.NODE_ID | Ending node |
+
+**Notes:**
+
+1. Each edge connects two adjacent nodes.
+2. A manually authored connection may consist of multiple edge records.
+3. All edge records belonging to the same manually authored connection share one `CONNECTION_ID`.
+4. `CONNECTION_ID` is a grouping field, not a foreign key.
+5. A separate connection table is not required under the current design.
+6. Edges are bidirectional. Only one physical edge record is stored for each pair of connected nodes.
+7. The application constructs both directions when building the in-memory navigation graph.
+
+#### 3.7.1 Edge weight calculation
+
+Edge weight represents the Euclidean distance between two adjacent nodes, converted into metres.
+
+First, calculate the distance in original image pixels:
+
+\[
+d_{px}=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}
+\]
+
+Then convert the distance into metres:
+
+\[
+d_m=d_{px}\times S
+\]
+
+Where:
+
+- \(d_{px}\) = distance in pixels
+- \(d_m\) = distance in metres
+- \(S\) = metres-per-pixel scale stored in `TB_FLOOR`
+
+The resulting distance is stored in `EDGE_WEIGHT`.
+
+**Example:**
+
+If the distance between two nodes is 100 pixels and the scale is 0.054834 metres per pixel:
+
+\[
+100\times0.054834=5.4834\text{ metres}
+\]
+
+The edge weight is therefore 5.4834 metres.
+
+The calculation must use original image coordinates, not resized screen coordinates.
+
+#### 3.7.2 Edge integrity rules
+
+The following rules must be enforced by both the application and database:
+
+- An edge cannot connect a node to itself.
+- Two nodes cannot have duplicate physical connections.
+- A connection between A and B is identical to a connection between B and A.
+- Both endpoint nodes must belong to the same floor.
+
+The database must reject:
+
+| Existing connection | Attempted insertion | Result |
+|---|---|---|
+| A → B | A → B | Reject |
+| A → B | B → A | Reject |
+| A → A | A → A | Reject |
+| A → B | B → C | Allow |
+
+A normal `UNIQUE(FK_EDGE_START, FK_EDGE_END)` constraint is insufficient because it does not prevent the reversed pair.
+
+**Database implementation requirements:**
+
+1. Use a SQLite `CHECK` constraint to reject self-connections:
+
+   `CHECK (FK_EDGE_START <> FK_EDGE_END)`
+
+2. Use a unique expression index based on the lower and higher endpoint IDs to prevent duplicate unordered pairs:
+
+   ```sql
+   CREATE UNIQUE INDEX idx_edge_unique_pair
+   ON TB_EDGE (
+       MIN(FK_EDGE_START, FK_EDGE_END),
+       MAX(FK_EDGE_START, FK_EDGE_END)
+   );
+   ```
+
+3. Application-level validation must also check both endpoint orders before insertion.
+4. The application must validate that both endpoint nodes belong to the same floor. Database triggers may provide an additional safeguard.
+
+### 3.8 TB_ROOM
+
+Stores room information and its associated entrance node.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| ROOM_ID | TEXT | PK | Room identifier |
+| ROOM_NAME | TEXT | NOT NULL | Room name |
+| ROOM_NUMBER | TEXT | NOT NULL | Room number |
+| ROOM_PIN | TEXT | NULL | Room access PIN hash |
+| FK_FLOOR_ID | TEXT | NOT NULL, FK → TB_FLOOR.FLOOR_ID | Associated floor |
+
+**Notes:**
+
+Room locations are represented through navigation nodes.
+A room does not directly reference an entrance node.
+The administrator is responsible for creating the appropriate node and connecting it to the walkable navigation graph.
+Rooms without a connected navigation path are not reachable through the navigation system.
+
+### 3.9 TB_TRACK
+
+Stores completed navigation records.
+
+A tracking record is created only after the user successfully reaches the selected destination.
+
+| Column | Data Type | Constraints | Description |
+|---|---|---|---|
+| TRACK_ID | TEXT | PK | Tracking record identifier |
+| TRACK_START_TIMESTAMP | TEXT | NOT NULL | Navigation start timestamp |
+| TRACK_END_TIMESTAMP | TEXT | NOT NULL | Arrival detection timestamp |
+| TRACK_TIMESTAMP | TEXT | NOT NULL | Record persistence timestamp |
+| FK_PED_ID | TEXT | NOT NULL, FK → TB_PEDESTRIAN.PED_ID | Pedestrian |
+| FK_TRACK_ROOM_ID | TEXT | NOT NULL, FK → TB_ROOM.ROOM_ID | Destination room |
+| FK_CURR_FLOOR_ID | TEXT | NOT NULL, FK → TB_FLOOR.FLOOR_ID | Navigation floor |
+| FK_START_NODE_ID | TEXT | NOT NULL, FK → TB_NODE.NODE_ID | Initial valid snapped node |
+
+**Notes:**
+
+1. `FK_START_NODE_ID` identifies the first valid node selected by map matching when navigation begins.
+2. It represents the initial snapped navigation node, not necessarily the first node visited after movement begins.
+3. The starting node must belong to the selected navigation floor.
+4. The destination room must belong to the same floor under the current single-floor navigation scope.
+5. `TRACK_START_TIMESTAMP` records when navigation begins.
+6. `TRACK_END_TIMESTAMP` records when the application detects successful arrival.
+7. `TRACK_TIMESTAMP` records when the completed navigation record is saved.
+8. Timestamps must use a consistent UTC representation.
+9. Only successfully completed navigation sessions are stored.
+
+**Live position handling:**
+
+The user's current X and Y coordinates are maintained in application memory during navigation.
+
+`CURR_X` and `CURR_Y` are intentionally excluded from `TB_TRACK`.
+
+The application does not persist every PDR movement or intermediate position update.
+
+**Tracking scope:**
+
+- One record per successfully completed navigation session.
+- No continuous trajectory or per-step coordinate history.
+- Failed, cancelled, or incomplete navigation sessions are not saved as completed records.
 
 ---
 
-## 4. Database Integrity and Implementation Requirements
+## 4. Relationships and Cardinality
 
-### 4.1 Foreign-key enforcement
+| Relationship | Cardinality | Description |
+|---|---|---|
+| TB_ADMIN → TB_MAP | 1:M | One administrator may manage multiple maps |
+| TB_ADMIN → TB_FLOOR | 1:M | One administrator may manage multiple floors |
+| TB_MAP → TB_BUILDING | 1:M | One map may contain multiple buildings |
+| TB_BUILDING → TB_FLOOR | 1:M | One building may contain multiple floors |
+| TB_FLOOR → TB_NODE | 1:M | One floor contains multiple nodes |
+| TB_FLOOR → TB_ROOM | 1:M | One floor contains multiple rooms |
+| TB_NODE → TB_EDGE | 1:M | A node may participate in multiple edges |
+| TB_ROOM → TB_TRACK | 1:M | A room may be the destination of multiple navigation records |
+| TB_PEDESTRIAN → TB_TRACK | 1:M | One pedestrian may have multiple completed navigation records |
+| TB_NODE → TB_ROOM | 1:M | A node may serve as the entrance for multiple rooms |
+| TB_NODE → TB_TRACK | 1:M | A node may be the starting node for multiple tracking records |
 
-SQLite foreign-key enforcement must be enabled for every relevant database connection:
+### 4.1 Important relationship constraints
 
-```sql
-PRAGMA foreign_keys = ON;
-```
+Some relationships require validation beyond ordinary foreign keys:
 
-The implementation must verify that enforcement is active rather than assuming that declaring a foreign key automatically enables it.
+- Both nodes in an edge must belong to the same floor.
+- A room's entrance node must belong to the same floor as the room.
+- A tracking record's starting node, destination room, and selected floor must be consistent.
+- A node's floor identifier must agree with its associated floor record.
 
-### 4.2 Creation order and dependencies
+These conditions must be validated by the application or enforced through additional database constraints where appropriate.
 
-Table creation must account for foreign-key dependencies.
+---
 
-In particular:
+## 5. Navigation Data and Routing
 
-- `TB_ROOM.ROOM_ENTRANCE` references `TB_NODE.NODE_ID`.
-- `TB_EDGE` references `TB_NODE.NODE_ID` twice.
-- `TB_TRACK` references `TB_ROOM`, `TB_PEDESTRIAN`, and `TB_FLOOR`.
+### 5.1 Retrieving navigation data
 
-SQLite can represent foreign-key references to tables created later in a schema script, but creation and migration procedures must be tested and ordered clearly to avoid operational errors.
+When the user selects a floor, the application retrieves:
 
-### 4.3 Constraint enforcement
+- All nodes belonging to the selected floor.
+- All edges connecting nodes on that floor.
+- All rooms belonging to that floor.
 
-The schema implementation must:
+Only data associated with the selected floor should be loaded into the active navigation context.
 
-- Define primary keys and uniqueness constraints.
-- Define required fields using `NOT NULL`.
-- Apply appropriate `CHECK` constraints to numeric values and permitted classifications.
-- Validate identifiers generated by the application.
-- Validate coordinate bounds, node classifications, edge weights, and references.
-- Validate password and PIN inputs before securely hashing them.
-- Prevent duplicate usernames according to the selected case-sensitivity policy.
-- Prevent duplicate directed edges unless parallel edges are explicitly required.
-- Test invalid foreign keys, duplicate identifiers, invalid edge weights, and missing required fields.
-- Use application-level validation for cross-table conditions that cannot be enforced by a simple column constraint.
+### 5.2 Building the in-memory graph
 
-A proposed constraint must not be implemented as a silent schema change if its meaning has not been confirmed.
+The application constructs an in-memory graph using the retrieved nodes and edges.
 
-### 4.4 Transactions
+Each stored edge represents a bidirectional connection.
 
-Use transactions when multiple database operations must succeed or fail together, including:
+For every edge record:
 
-- Inserting a completed tracking record.
-- Creating related map, building, and floor records where partial completion would leave invalid data.
-- Updating related records that must remain consistent.
-- Performing approved schema migrations.
+- Add an adjacency entry from the start node to the end node.
+- Add an adjacency entry from the end node to the start node.
 
-A failed transaction must not leave partial tracking records or inconsistent relationships.
+This allows Dijkstra's algorithm to navigate in either direction without storing duplicate edge records.
 
-### 4.5 Indexing and query performance
+### 5.3 Dijkstra's algorithm
 
-Consider indexes on foreign-key columns and fields frequently used in lookups, joins, access checks, and navigation graph retrieval.
+Dijkstra's algorithm operates on the in-memory graph.
 
-Candidate indexes include:
+The database is not queried repeatedly to trace individual navigation steps.
 
-- `TB_MAP.FK_ADMIN_ID`
-- `TB_BUILDING.FK_MAP_ID`
-- `TB_BUILDING.FK_ADMIN_ID`
+The algorithm uses:
+
+- Nodes as graph vertices.
+- Edges as graph connections.
+- `EDGE_WEIGHT` as the distance cost.
+
+The shortest path is calculated between the initial snapped node and the destination room's entrance node.
+
+---
+
+## 6. Connection Authoring and Deletion
+
+### 6.1 Creating a connection
+
+The administrator creates a walkable connection by selecting two manual endpoint nodes.
+
+The application then:
+
+1. Validates the selected endpoint nodes.
+2. Rejects selecting the same node as both endpoints.
+3. Calculates the distance between the endpoints.
+4. Generates intermediate nodes at the specified intervals.
+5. Creates an ordered node sequence containing the start node, generated nodes, and end node.
+6. Creates one edge record for every pair of adjacent nodes.
+7. Assigns the same `CONNECTION_ID` to all edge records created by this authoring operation.
+
+### 6.2 Saving a connection
+
+Nodes must be inserted before edge records because edge records reference node IDs.
+
+For one authored connection, generated node insertion and edge insertion must occur inside one database transaction.
+
+**Transaction sequence:**
+
+1. Begin transaction.
+2. Insert generated intermediate nodes.
+3. Insert all edge segments belonging to the connection.
+4. Commit transaction if every insertion succeeds.
+5. Roll back the transaction if any insertion fails.
+
+The manually created endpoint nodes already exist before this operation.
+
+### 6.3 Deleting a connection
+
+Deleting a manually authored connection must remove the entire logical connection, not just one edge segment.
+
+Deletion procedure:
+
+1. Identify the selected `CONNECTION_ID`.
+2. Delete every row in `TB_EDGE` with that `CONNECTION_ID`.
+3. Identify generated nodes that are no longer referenced by any remaining edge.
+4. Delete only those unreferenced generated nodes.
+5. Retain generated nodes still referenced by other connections.
+
+Deletion should be performed transactionally to prevent partial cleanup.
+
+**Important:** Manual nodes must not be deleted as part of generated-node cleanup.
+
+---
+
+## 7. Database Integrity and Implementation Rules
+
+### 7.1 Foreign key enforcement
+
+SQLite foreign-key enforcement must be enabled when opening the database connection.
+
+All foreign-key references must point to valid records.
+
+### 7.2 Node integrity
+
+- Node IDs must be unique.
+- Manual nodes use the `NODE_###` format.
+- Generated nodes use the `AUTO_###` format.
+- Node coordinates must use the original image coordinate system.
+- `IS_AUTO_GENERATED` must only contain 0 or 1.
+- Node type values must follow the supported classifications.
+- Nodes must reference an existing floor.
+
+### 7.3 Edge integrity
+
+- Edge IDs must be unique.
+- Every edge must reference two existing nodes.
+- An edge cannot connect a node to itself.
+- An unordered pair of nodes can only have one edge record.
+- Both endpoint nodes must belong to the same floor.
+- Edge weight must be positive.
+- All segments of one authored connection share a `CONNECTION_ID`.
+
+### 7.4 Room integrity
+
+- Every room must reference an existing entrance node.
+- The entrance node must belong to the same floor as the room.
+- The application must validate the entrance assignment before saving a room.
+
+### 7.5 Indexing
+
+Indexes should be considered for frequently queried foreign-key fields.
+
+Recommended indexes include:
+
 - `TB_FLOOR.FK_BUILD_ID`
 - `TB_FLOOR.FK_ADMIN_ID`
-- `TB_ROOM.FK_FLOOR_ID`
 - `TB_NODE.FK_FLOOR_ID`
 - `TB_EDGE.FK_EDGE_START`
 - `TB_EDGE.FK_EDGE_END`
+- `TB_EDGE.CONNECTION_ID`
+- `TB_ROOM.FK_FLOOR_ID`
+- `TB_ROOM.ROOM_ENTRANCE`
 - `TB_TRACK.FK_PED_ID`
-- `TB_TRACK.FK_TRACK_ROOM_ID`
 - `TB_TRACK.FK_CURR_FLOOR_ID`
 
-Unique constraints and indexes must be designed to avoid unnecessary duplication. Index selection should be confirmed against actual query patterns rather than applied indiscriminately.
+The unique unordered-pair index on `TB_EDGE` also provides duplicate-connection protection.
 
-Map metadata, nodes, and edges may be cached in application memory during navigation. Cached data must be refreshed or invalidated when the underlying map data changes.
+### 7.6 Suggested insertion order
 
-### 4.6 Deletion and update behaviour
+When creating database records, follow the dependency order:
 
-Define `ON DELETE` and `ON UPDATE` behaviour explicitly for foreign-key relationships.
+1. `TB_ADMIN`
+2. `TB_MAP`
+3. `TB_BUILDING`
+4. `TB_FLOOR`
+5. `TB_PEDESTRIAN`
+6. `TB_NODE`
+7. `TB_ROOM`
+8. `TB_EDGE`
+9. `TB_TRACK`
 
-The implementation must:
-
-- Avoid unintended cascading deletion of completed tracking history.
-- Avoid deleting referenced nodes while they are still required by room entrances or graph edges.
-- Avoid leaving orphaned floor-plan assets when map records are removed.
-- Define what happens when an administrator account is removed.
-- Preserve tracking records unless an approved retention or deletion policy requires their removal.
-- Ensure that any approved cleanup operation preserves database integrity.
-
-Do not use `ON DELETE CASCADE` indiscriminately. A convenient cascade is still capable of deleting research history, which is not a particularly clever feature.
-
-### 4.7 Timestamps
-
-Use a consistent timestamp representation across the application.
-
-The default `CURRENT_TIMESTAMP` in SQLite returns UTC text in `YYYY-MM-DD HH:MM:SS` format. If tracking evaluation requires millisecond precision, define and implement a compatible representation for all three tracking timestamps.
-
-Do not mix local-time timestamps and UTC timestamps without explicit conversion and documentation.
+This order ensures referenced records exist before dependent records are inserted.
 
 ---
 
-## 5. Relationship to PDR and Navigation
+## 8. Security and Data Handling
 
-### 5.1 Database responsibilities
+### 8.1 Password and PIN hashing
 
-The database provides:
+All administrator passwords and access PINs must be hashed before storage.
 
-- Floor-plan references.
-- Floor and room metadata.
-- Walkable graph nodes and edges.
-- Edge weights for shortest-path calculations.
-- Completed navigation tracking records.
+The selected algorithm is:
 
-The database does not itself implement PDR, sensor fusion, map matching, wall collision detection, route-history validation, or Dijkstra's algorithm. Those are application-level responsibilities.
+**PBKDF2-HMAC-SHA-256**
 
-### 5.2 Deferred PDR implementation
+The same hashing policy applies to:
 
-The core PDR engine and sensor-processing algorithms are intentionally deferred.
+- `ADMIN_PASSWORD`
+- `MAP_PIN`
+- `BUILD_PIN`
+- `FLOOR_PIN`
+- `ROOM_PIN`
 
-Until the external PDR repository is reviewed and integration is approved:
+**Hashing configuration:**
 
-- Do not implement a new core PDR algorithm.
-- Do not invent accelerometer or gyroscope processing logic.
-- Do not claim that sensor fusion, heading estimation, step detection, or live positioning works.
-- Preserve planned package placeholders such as `pdr/`, `sensors/`, and `navigation/engine/`.
-- Keep database code independent of a specific external PDR implementation where practical.
-- Use clear interfaces or stubs only where they are needed for the existing application structure.
+| Parameter | Configuration |
+|---|---|
+| Algorithm | PBKDF2-HMAC-SHA-256 |
+| Iterations | 600,000 |
+| Salt length | 16 bytes (minimum) |
+| Derived key length | 256 bits |
+| Salt generation | Cryptographically secure random generator |
+| Salt usage | Unique salt for every credential |
 
-The database must support the approved navigation design without prematurely locking the project into an unreviewed PDR implementation.
+**Storage format:**
 
-### 5.3 Map matching and route history
+The existing credential columns use `TEXT` and store an encoded representation containing the algorithm identifier, iteration count, salt, and derived hash.
 
-The intended navigation design includes wall-aware movement constraints and route-history validation.
+Example structure:
 
-The database provides the node-edge graph used by the navigation system. However:
+```text
+pbkdf2-sha256$600000$<salt_base64>$<derived_key_base64>
+```
 
-- The existence of graph nodes does not prove that all nodes are reachable.
-- The existence of an edge does not prove that the physical path is free of walls.
-- Nearest-node snapping alone must not be treated as sufficient when significant PDR drift could select an unrelated node.
-- Once a route has been confirmed, route-sequence and heading checks are intended to validate movement against the active route.
-- The active route sequence may be maintained in application memory unless a separately approved schema change is made.
+The placeholders above represent encoded binary values, not literal stored values.
 
-The current schema does not persist each PDR movement or the ordered active route sequence. Do not add such persistence without approval.
+**Implementation requirements:**
 
-### 5.4 Tracking records and research evaluation
+1. Generate a new random salt for every credential.
+2. Derive the hash using the selected algorithm and configuration.
+3. Store the algorithm identifier, iteration count, salt, and derived hash.
+4. Never store the original password or PIN.
+5. When verifying a credential, derive a new hash using the stored salt and configuration.
+6. Compare derived hashes using a constant-time comparison method.
+7. Apply attempt limits or delays to PIN verification.
 
-`TB_TRACK` stores one completed record per successfully completed navigation session under the current workflow.
+**Android compatibility:**
 
-This supports completed-session history and evaluation metadata. It does not provide a complete movement trajectory or every intermediate position.
+The application has a minimum SDK of API 24. The implementation must use a cryptographic provider or library that supports PBKDF2-HMAC-SHA-256 on API 24.
 
-Any future requirement to store individual movement samples, sensor readings, route transitions, or detailed trajectory data must be assessed separately for storage cost, privacy, performance, and research validity.
+The implementation must not assume that the Android platform's default provider supports the required algorithm on every supported Android version.
 
----
+A compatible Bouncy Castle implementation can be used for this purpose.
 
-## 6. Privacy and Security
+### 8.2 Other data-handling rules
 
-### 6.1 Personal data
-
-The database may contain pedestrian names, ages, heights, gender values, device identifiers, and navigation history.
-
-The implementation must:
-
-- Collect only information needed for the approved project requirements.
-- Restrict access to personal information and tracking history.
-- Avoid logging passwords, PINs, or unnecessary personal data.
-- Define the purpose and retention period of completed tracking records.
-- Avoid unnecessary collection of persistent device identifiers.
-- Provide appropriate deletion behaviour under the approved data-retention policy.
-
-### 6.2 Passwords and PINs
-
-- Store password and PIN hashes, never plaintext secrets.
-- Use suitable password-hashing methods with unique salts and appropriate parameters.
-- Use a suitable approach for PIN verification that accounts for the limited entropy of short PINs.
-- Do not expose stored hashes through ordinary user-facing screens or logs.
-- Enforce authorization checks before exposing restricted resources.
-- Do not treat a locally stored database as secure against an attacker who has full control of the device.
-
-### 6.3 Local authorization limitations
-
-The app operates offline and stores data locally. Local PIN checks can enforce application-level access restrictions, but they are not equivalent to server-side authorization.
-
-The implementation must describe this limitation accurately and must not claim that local access controls provide tamper-proof protection.
+- Pedestrian data should be limited to information required by the application.
+- Persistent device identifiers are excluded from the current schema.
+- Database operations involving multiple related insertions or deletions should use transactions.
+- Foreign-key enforcement must be enabled.
+- User profile information and navigation records should remain within the application's local database unless a future requirement explicitly introduces remote storage.
 
 ---
 
-## 7. Remaining Decisions Before Implementation
+## 9. Confirmed Design Decisions
 
-The following details remain provisional and must be finalized before the authoritative SQL schema is created.
+The following decisions are considered agreed and should not be changed without a reason:
 
-1. Whether unknown pedestrian age and height values should use `NULL` rather than `0`.
-2. The realistic permitted range for pedestrian height.
-3. The generation, uniqueness, and necessity of `PED_DEVICE_ID`.
-4. The case-sensitivity policy and validation rules for administrative usernames.
-5. The password-hashing and PIN-hashing formats, algorithms, parameters, and any required dependencies.
-6. Whether `BUILD_FLOORS` stores the numeric floor count and how it is kept consistent with `TB_FLOOR`.
-7. The final floor-plan image asset format and reference convention.
-8. The permitted `NODE_TYPE` values and coordinate bounds.
-9. The exact interpretation of the supplied 1:400 scale and the corresponding edge-weight calculation.
-10. Whether `ROOM_ENTRANCE` may be `NULL` until an entrance has been mapped.
-11. How to enforce or validate that a room entrance node belongs to the same floor as its room.
-12. Whether edges must connect nodes on the same floor.
-13. Whether bidirectional travel is represented by two directed edges or another explicitly defined convention.
-14. How arrival at a destination is detected and verified.
-15. Whether tracking timestamps require millisecond precision for evaluation.
-16. The retention and deletion policy for completed tracking records.
-17. The final deletion rules for referenced administrators, maps, buildings, floors, rooms, nodes, and pedestrians.
-18. Whether additional indexes are justified by the final query patterns.
-19. Whether any future research requirement needs movement samples or route-sequence persistence beyond the current completed-session tracking model.
+### Database structure
 
-These decisions must be documented before the schema is treated as the final database design.
+- SQLite is the local database.
+- The database contains nine tables.
+- `TB_FLOOR` stores floor-plan dimensions and scale metadata.
+- Floor count is derived from `TB_FLOOR` records.
+- `TB_BUILDING` does not contain `FK_ADMIN_ID`.
+- `TB_FLOOR` retains `FK_ADMIN_ID` because individual floors may have different administrators.
+- `TB_PEDESTRIAN` does not contain `PED_DEVICE_ID`.
+- `PED_AGE` and `PED_HEIGHT_CM` allow NULL values.
 
-Do not silently resolve these items by choosing arbitrary defaults in the implementation.
+### ID conventions
 
----
+- General IDs use three-digit sequences.
+- General IDs are generated using application-managed counters.
+- Manual node IDs use `NODE_###`.
+- Generated node IDs use `AUTO_###`.
+- Node IDs do not contain building or floor identifiers.
+- `FK_FLOOR_ID` identifies the floor associated with a node.
 
-## 8. Implementation Checklist
+### Floor-plan and node data
 
-### Schema
+- `TB_NODE` contains `NODE_NAME`.
+- Manual and generated nodes are distinguished using `IS_AUTO_GENERATED`.
+- Generated intermediate nodes are actual database records.
+- Node coordinates use original floor-plan image pixels.
+- The current scale is 0.054834 metres per original image pixel, subject to future updates.
 
-- [ ] Preserve existing table and column names unless a change is approved.
-- [ ] Define primary keys, foreign keys, defaults, and constraints.
-- [ ] Confirm the ID-generation mechanism for all tables.
-- [ ] Confirm foreign-key enforcement on database connections.
-- [ ] Define explicit deletion and update behaviour.
-- [ ] Create and test appropriate indexes.
-- [ ] Validate the `ROOM_ENTRANCE` foreign-key relationship.
-- [ ] Validate floor consistency between rooms, entrance nodes, edges, and tracking records.
-- [ ] Confirm timestamp format and precision.
+### Edge and connection handling
 
-### Access control
+- `TB_EDGE` stores one record per adjacent node pair.
+- `EDGE_WEIGHT` uses Euclidean distance converted from original image pixels to metres.
+- `CONNECTION_ID` groups edge segments belonging to one manually authored connection. It is not a foreign key.
+- Deleting a connection deletes all its edge segments.
+- Unreferenced generated nodes are removed after connection deletion.
+- Generated nodes still referenced by other connections must be retained.
+- Manual nodes must not be deleted during generated-node cleanup.
+- Edges are bidirectional, but only one physical edge record is stored.
+- Duplicate physical connections are rejected regardless of endpoint order.
+- Self-connections are rejected.
+- Both application validation and database constraints protect edge integrity.
+- Nodes are inserted before their dependent edge records.
+- Generated nodes and edge segments for one authored connection are saved in one transaction.
 
-- [ ] Store password and PIN hashes, never plaintext secrets.
-- [ ] Enforce administrator username uniqueness.
-- [ ] Implement map-to-room access-control inheritance.
-- [ ] Verify that a child PIN cannot bypass a parent restriction.
-- [ ] Test restricted resources through all relevant application entry points.
+### Room handling
 
-### Navigation data
+- Every room must have an assigned entrance node.
+- `ROOM_ENTRANCE` is NOT NULL.
+- A room's entrance node must belong to the same floor as the room.
 
-- [ ] Verify the floor-plan asset reference.
-- [ ] Verify the target floor and area: FSKM CS1 Building, Floor 2, `B0103A-02`.
-- [ ] Verify floor-plan dimensions and scale before deriving physical distances.
-- [ ] Validate node coordinates and permitted node types.
-- [ ] Validate graph edges, weights, connectivity, and destination reachability.
-- [ ] Avoid treating geometric proximity alone as proof of a walkable path.
+### Navigation and tracking
 
-### Tracking
+- Routing data is retrieved for the selected floor and processed in an in-memory graph.
+- Dijkstra's algorithm uses `EDGE_WEIGHT` as its distance cost.
+- Live PDR coordinates remain in application memory.
+- `TB_TRACK` stores only successfully completed navigation records.
+- `FK_START_NODE_ID` references the initial valid node selected by map matching.
+- No continuous PDR trajectory is stored.
+- Tracking records use consistent UTC timestamps.
 
-- [ ] Maintain live PDR estimates in application memory.
-- [ ] Avoid a database write for every movement update.
-- [ ] Save one completed tracking record after successful arrival.
-- [ ] Store valid final estimated coordinates and the intended destination room.
-- [ ] Store start, arrival, and record-save timestamps consistently.
-- [ ] Use a transaction when inserting the completed record.
-- [ ] Test retention and deletion behaviour.
-- [ ] Do not claim the tracking workflow is functional until arrival detection and its dependencies have been integrated and tested.
+### Security
 
-### Project boundaries
-
-- [ ] Inspect the existing project before implementation.
-- [ ] Do not implement the deferred core PDR engine.
-- [ ] Preserve PDR and sensor package placeholders.
-- [ ] Obtain approval before schema, architecture, or map-matching changes.
-- [ ] Explain the purpose and impact of each database change.
-- [ ] Test compatibility with the project's Java, SQLite, and Android requirements.
-- [ ] Document any unresolved assumption instead of silently deciding it.
+- Administrator passwords are stored as secure hashes.
+- Map, building, floor, and room PINs are retained.
+- All four PIN fields store hashes, never plaintext.
+- PBKDF2-HMAC-SHA-256 is the selected password and PIN hashing algorithm.
+- The hashing implementation must support Android API 24.
+- Each credential uses its own randomly generated salt.
 
 ---
 
-## 9. References and Provenance
-
-The floor-plan details and project requirements must be traced to the project's supplied materials when the authoritative sources are available.
-
-Citation placeholders from earlier drafts are not complete references. Do not invent source titles, authors, URLs, or bibliographic details. Add formal references only after the corresponding source material has been identified and verified.
-
+**End of DATABASE_SCHEMA.md**
