@@ -8,7 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "stepmap.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 3;
 
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -58,6 +58,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "CREATE TABLE TB_BUILDING (" +
                         "BUILD_ID TEXT PRIMARY KEY, " +
                         "BUILD_NAME TEXT NOT NULL, " +
+                        "BUILD_CAPTION TEXT, " +
                         "BUILD_PIN TEXT, " +
                         "FK_MAP_ID TEXT NOT NULL, " +
                         "FOREIGN KEY (FK_MAP_ID) REFERENCES TB_MAP(MAP_ID)" +
@@ -186,6 +187,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         "ON TB_EDGE(CONNECTION_ID)"
         );
 
+        db.execSQL("CREATE INDEX idx_edge_start ON TB_EDGE(FK_EDGE_START)");
+        db.execSQL("CREATE INDEX idx_edge_end ON TB_EDGE(FK_EDGE_END)");
+
         db.execSQL(
                 "CREATE INDEX idx_node_floor " +
                         "ON TB_NODE(FK_FLOOR_ID)"
@@ -237,7 +241,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         // Dummy map
         ContentValues map = new ContentValues();
         map.put("MAP_ID", "map001");
-        map.put("MAP_NAME", "MAP_FSKM");
+        map.put("MAP_NAME", "FSKM");
         map.put("MAP_CREATED_DATE", "2026-11-15");
         map.putNull("MAP_PIN");
         map.put("FK_ADMIN_ID", "adm001");
@@ -247,7 +251,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         // Dummy building
         ContentValues building = new ContentValues();
         building.put("BUILD_ID", "build001");
-        building.put("BUILD_NAME", "CS 1");
+        building.put("BUILD_NAME", "FSKM CS1 Building");
+        building.put("BUILD_CAPTION", "CS1 Building of Faculty of Computer and Mathematical Sciences");
         building.putNull("BUILD_PIN");
         building.put("FK_MAP_ID", "map001");
 
@@ -274,6 +279,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             int oldVersion,
             int newVersion
     ) {
-        // Database migration logic will be added when the schema changes.
+        if (oldVersion < 2) {
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_edge_start ON TB_EDGE(FK_EDGE_START)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_edge_end ON TB_EDGE(FK_EDGE_END)");
+        }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE TB_BUILDING ADD COLUMN BUILD_CAPTION TEXT");
+            db.execSQL("UPDATE TB_MAP SET MAP_NAME = 'FSKM' " +
+                    "WHERE MAP_ID = 'map001' AND MAP_NAME = 'MAP_FSKM'");
+            db.execSQL("UPDATE TB_BUILDING SET " +
+                    "BUILD_NAME = 'FSKM CS1 Building', " +
+                    "BUILD_CAPTION = 'CS1 Building of Faculty of Computer and Mathematical Sciences' " +
+                    "WHERE BUILD_ID = 'build001' AND BUILD_NAME = 'CS 1'");
+        }
     }
 }

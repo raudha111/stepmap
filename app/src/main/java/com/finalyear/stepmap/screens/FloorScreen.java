@@ -10,21 +10,28 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import com.finalyear.stepmap.IsometricBuildingView;
 import com.finalyear.stepmap.R;
+import com.finalyear.stepmap.data.FloorRepository;
 import com.finalyear.stepmap.model.Building;
+import com.finalyear.stepmap.model.Floor;
 import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.state.AppState;
 import com.finalyear.stepmap.dialogs.DialogManager;
 import com.google.android.material.button.MaterialButton;
 
+import java.util.List;
+
 public final class FloorScreen {
     private final Activity activity;
     private final AppState state;
+    private final FloorRepository floorRepository;
     private final DialogManager dialogs;
     private final ScreenHost host;
 
-    public FloorScreen(Activity activity, AppState state, DialogManager dialogs, ScreenHost host) {
+    public FloorScreen(Activity activity, AppState state, FloorRepository floorRepository,
+                       DialogManager dialogs, ScreenHost host) {
         this.activity = activity;
         this.state = state;
+        this.floorRepository = floorRepository;
         this.dialogs = dialogs;
         this.host = host;
     }
@@ -45,6 +52,9 @@ public final class FloorScreen {
                 : "Floor 2 is the only verified navigation floor. Floor-plan data is not available yet.");
         IsometricBuildingView illustration = activity.findViewById(R.id.isometric_building);
         LinearLayout buttons = activity.findViewById(R.id.floor_button_list);
+        List<Floor> databaseFloors = building.demo
+                ? new java.util.ArrayList<>()
+                : floorRepository.getFloorsForBuilding(building.buildId);
         int count = building.floorNumbers.size();
         illustration.setFloorCount(count);
         LinearLayout.LayoutParams illustrationParams = (LinearLayout.LayoutParams) illustration.getLayoutParams();
@@ -77,10 +87,19 @@ public final class FloorScreen {
             applyFloorButtonState(button, floor.equals(state.getSelectedFloor()));
             button.setOnClickListener(v -> {
                 state.setSelectedFloor(floor);
+                Floor selectedFloor = findDatabaseFloor(databaseFloors, floor);
+                state.setSelectedFloorRecord(selectedFloor);
                 state.setDestinationQuery("");
                 host.showScreen(Screen.SEARCH, true);
             });
         }
+    }
+
+    private Floor findDatabaseFloor(List<Floor> floors, String floorNumber) {
+        for (Floor floor : floors) {
+            if (String.valueOf(floor.getFloorNumber()).equals(floorNumber)) return floor;
+        }
+        return null;
     }
 
     private void applyFloorButtonState(MaterialButton button, boolean selected) {

@@ -202,6 +202,12 @@ public class FloorPlanView extends View {
         return renderer.getMapMetadata();
     }
 
+    public void setMapMetadata(MapMetadata metadata) {
+        renderer.setMapMetadata(metadata);
+        gestureHandler.setBitmap(renderer.getFloorPlan());
+        invalidate();
+    }
+
     public MapCoordinate screenToOriginal(float screenX, float screenY) {
         return renderer.screenToOriginal(
                 screenX,

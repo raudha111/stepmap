@@ -9,10 +9,12 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import com.finalyear.stepmap.R;
 import com.finalyear.stepmap.data.BuildingRepository;
+import com.finalyear.stepmap.data.FloorRepository;
 import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.dialogs.DialogManager;
 import com.finalyear.stepmap.model.Building;
 import com.finalyear.stepmap.model.ModelMap;
+import com.finalyear.stepmap.model.Floor;
 import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.state.AppState;
 import com.finalyear.stepmap.utils.InputUtils;
@@ -25,15 +27,18 @@ public final class BuildingScreen {
     private final AppState state;
     private final MapRepository mapRepository;
     private final BuildingRepository buildingRepository;
+    private final FloorRepository floorRepository;
     private final DialogManager dialogs;
     private final ScreenHost host;
 
     public BuildingScreen(Activity activity, AppState state, MapRepository mapRepository,
-                          BuildingRepository buildingRepository, DialogManager dialogs, ScreenHost host) {
+                          BuildingRepository buildingRepository, FloorRepository floorRepository,
+                          DialogManager dialogs, ScreenHost host) {
         this.activity = activity;
         this.state = state;
         this.mapRepository = mapRepository;
         this.buildingRepository = buildingRepository;
+        this.floorRepository = floorRepository;
         this.dialogs = dialogs;
         this.host = host;
     }
@@ -129,17 +134,18 @@ public final class BuildingScreen {
         for (Building building : buildingRepository.getBuildings()) {
             if (!building.mapId.equals(state.getSelectedMapId())) continue;
             if (!building.buildName.toLowerCase(Locale.ROOT).contains(needle)
-                    && !building.buildSubtitle.toLowerCase(Locale.ROOT).contains(needle)) continue;
+                    && !building.buildCaption.toLowerCase(Locale.ROOT).contains(needle)) continue;
             count++;
             View row = LayoutInflater.from(activity).inflate(R.layout.item_building, list, false);
             ((TextView) row.findViewById(R.id.building_name)).setText(building.buildName);
-            ((TextView) row.findViewById(R.id.building_subtitle)).setText(building.buildSubtitle);
+            ((TextView) row.findViewById(R.id.building_subtitle)).setText(building.buildCaption);
             TextView badge = row.findViewById(R.id.building_demo_badge);
             badge.setVisibility(building.demo ? View.VISIBLE : View.GONE);
             row.setContentDescription(building.buildName + (building.demo ? ", demo content" : "") + ", open floors");
             row.setOnClickListener(v -> {
                 state.setSelectedBuilding(building);
                 state.setSelectedFloor(building.floorNumbers.contains("2") ? "2" : building.floorNumbers.isEmpty() ? "" : building.floorNumbers.get(0));
+                state.setSelectedFloorRecord(findSelectedFloor(building, state.getSelectedFloor()));
                 if (building.restricted) dialogs.showRestrictedAccessDialog(building.buildName);
                 else host.showScreen(Screen.FLOORS, true);
             });
@@ -148,6 +154,14 @@ public final class BuildingScreen {
         countLabel.setText(count == 0 ? "No buildings in this map match your search" : count + (count == 1 ? " building" : " buildings"));
         empty.setText(needle.isEmpty() ? "No building entries are available for this map yet." : "No matching buildings. Try another search.");
         empty.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private Floor findSelectedFloor(Building building, String floorNumber) {
+        if (building == null || building.demo || floorNumber == null) return null;
+        for (Floor floor : floorRepository.getFloorsForBuilding(building.buildId)) {
+            if (String.valueOf(floor.getFloorNumber()).equals(floorNumber)) return floor;
+        }
+        return null;
     }
 
     private int dp(float value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }

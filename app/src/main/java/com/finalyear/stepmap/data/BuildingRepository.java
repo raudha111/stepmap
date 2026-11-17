@@ -1,84 +1,78 @@
 package com.finalyear.stepmap.data;
 
-//This is the mock database for building repository
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 
+import com.finalyear.stepmap.database.DatabaseHelper;
 import com.finalyear.stepmap.model.Building;
-import java.util.Arrays;
+import com.finalyear.stepmap.model.Floor;
+
+import java.util.ArrayList;
 import java.util.List;
 
+/** Reads buildings and derives each floor list from TB_FLOOR. */
 public final class BuildingRepository {
-    private final List<Building> buildings = Arrays.asList(
-            new Building(
-                    "fskm-cs1",
-                    MapRepository.MAP_FSKM,
-                    "admin-001",
-                    "FSKM CS1 Building",
-                    "CS1 Building of the Faculty of Computer and Mathematical Sciences",
-                    "",
-                    4,
-                    Arrays.asList("2"),
-                    false,
-                    false),
-            new Building(
-                    "demo-fskm-cs2",
-                    MapRepository.MAP_DEMO,
-                    "admin-001",
-                    "FSKM CS2 Building",
-                    "CS2 Building of the Faculty of Computer and Mathematical Sciences",
-                    "",
-                    4,
-                    Arrays.asList("1", "2", "3", "4"),
-                    true,
-                    false),
-            new Building(
-                    "demo-engineering",
-                    MapRepository.MAP_DEMO,
-                    "admin-001",
-                    "Engineering Block A",
-                    "Floors 1–6 · Demo content",
-                    "",
-                    6,
-                    Arrays.asList("1", "2", "3", "4", "5", "6"),
-                    true,
-                    false),
-            new Building(
-                    "demo-research",
-                    MapRepository.MAP_DEMO,
-                    "admin-001",
-                    "Research Laboratory",
-                    "Restricted · Demo content",
-                    "1234",
-                    4,
-                    Arrays.asList("1", "2", "3", "4"),
-                    true,
-                    true),
-            new Building(
-                    "demo-admin",
-                    MapRepository.MAP_DEMO,
-                    "admin-001",
-                    "Administration Building",
-                    "Floors 1–4 · Demo content",
-                    "",
-                    4,
-                    Arrays.asList("1", "2", "3", "4"),
-                    true,
-                    false),
-            new Building(
-                    "demo-server",
-                    MapRepository.MAP_DEMO,
-                    "admin-001",
-                    "Server Room 2",
-                    "Restricted · Demo content",
-                    "1234",
-                    1,
-                    Arrays.asList("1"),
-                    true,
-                    true)
-    );
+    private final DatabaseHelper databaseHelper;
+    private final FloorRepository floorRepository;
+    private final DemoContentRepository demoContent;
 
-    public List<Building> getBuildings() { return buildings; }
+    public BuildingRepository(DatabaseHelper databaseHelper, FloorRepository floorRepository,
+                              DemoContentRepository demoContent) {
+        this.databaseHelper = databaseHelper;
+        this.floorRepository = floorRepository;
+        this.demoContent = demoContent;
+    }
+
+    public List<Building> getBuildings() {
+        List<Building> buildings = new ArrayList<>();
+        SQLiteDatabase db = databaseHelper.getReadableDatabase();
+        try (Cursor cursor = db.query("TB_BUILDING",
+                new String[]{"BUILD_ID", "FK_MAP_ID", "BUILD_NAME", "BUILD_CAPTION", "BUILD_PIN"},
+                null, null, null, null, "BUILD_NAME COLLATE NOCASE")) {
+            while (cursor.moveToNext()) buildings.add(toBuilding(cursor));
+        }
+        buildings.addAll(demoContent.getBuildings());
+        return buildings;
+    }
+
+    public List<Building> getBuildingsForMap(String mapId) {
+        List<Building> buildings = new ArrayList<>();
+        if (mapId == null) return buildings;
+        if (MapRepository.MAP_DEMO.equals(mapId)) {
+            for (Building building : demoContent.getBuildings()) {
+                if (mapId.equals(building.mapId)) buildings.add(building);
+            }
+            return buildings;
+        }
+        SQLiteDatabase db = databaseHelper.getReadableDatabase();
+        try (Cursor cursor = db.query("TB_BUILDING",
+                new String[]{"BUILD_ID", "FK_MAP_ID", "BUILD_NAME", "BUILD_CAPTION", "BUILD_PIN"},
+                "FK_MAP_ID = ?", new String[]{mapId}, null, null, "BUILD_NAME COLLATE NOCASE")) {
+            while (cursor.moveToNext()) buildings.add(toBuilding(cursor));
+        }
+        return buildings;
+    }
+
     public Building findBuilding(String id) {
-        for (Building building : buildings) if (building.buildId.equals(id)) return building;
-        return null;
+        if (id == null) return null;
+        Building demo = demoContent.findBuilding(id);
+        if (demo != null) return demo;
+        SQLiteDatabase db = databaseHelper.getReadableDatabase();
+        try (Cursor cursor = db.query("TB_BUILDING",
+                new String[]{"BUILD_ID", "FK_MAP_ID", "BUILD_NAME", "BUILD_CAPTION", "BUILD_PIN"},
+                "BUILD_ID = ?", new String[]{id}, null, null, null)) {
+            return cursor.moveToFirst() ? toBuilding(cursor) : null;
+        }
+    }
+
+    private Building toBuilding(Cursor cursor) {
+        String id = cursor.getString(0);
+        List<Floor> floors = floorRepository.getFloorsForBuilding(id);
+        List<String> floorNumbers = new ArrayList<>();
+        for (Floor floor : floors) floorNumbers.add(String.valueOf(floor.getFloorNumber()));
+        String caption = cursor.isNull(3) ? "" : cursor.getString(3);
+        String pin = cursor.isNull(4) ? "" : cursor.getString(4);
+        return new Building(id, cursor.getString(1), null, cursor.getString(2), caption, pin,
+                floorNumbers.size(), floorNumbers, false, false);
     }
 }

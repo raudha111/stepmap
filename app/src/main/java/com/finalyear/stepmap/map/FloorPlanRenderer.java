@@ -10,7 +10,6 @@ import android.graphics.Paint;
 import android.graphics.PointF;
 import android.util.Log;
 
-import com.finalyear.stepmap.R;
 import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.model.MapMetadata;
 import com.finalyear.stepmap.model.Node;
@@ -26,8 +25,6 @@ public class FloorPlanRenderer {
 
     private static final String TAG = "FloorPlanView";
     private static final float GRID_SPACING_ORIGINAL = 200f;
-    private static final float ORIGINAL_IMAGE_WIDTH = 6069f;
-    private static final float ORIGINAL_IMAGE_HEIGHT = 4233f;
 
     private final Paint imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -41,12 +38,14 @@ public class FloorPlanRenderer {
     private final Paint previewMarkerOutlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private final float density;
-    private final MapMetadata mapMetadata;
-    private final MapCoordinateTransformer coordinateTransformer;
+    private final Context context;
+    private MapMetadata mapMetadata;
+    private MapCoordinateTransformer coordinateTransformer;
 
     private Bitmap floorPlan;
 
     public FloorPlanRenderer(Context context) {
+        this.context = context;
         density = context.getResources().getDisplayMetrics().density;
 
         imagePaint.setFilterBitmap(true);
@@ -94,25 +93,22 @@ public class FloorPlanRenderer {
         previewMarkerOutlinePaint.setStyle(Paint.Style.STROKE);
         previewMarkerOutlinePaint.setStrokeWidth(2f * density);
 
-        mapMetadata = new MapMetadata(
-                ORIGINAL_IMAGE_WIDTH,
-                ORIGINAL_IMAGE_HEIGHT,
-                0.054834,
-                false
-        );
-        coordinateTransformer = new MapCoordinateTransformer(mapMetadata);
-
-        loadFloorPlan(context);
     }
 
-    private void loadFloorPlan(Context context) {
+    private void loadFloorPlan(String imageReference) {
+        if (floorPlan != null && !floorPlan.isRecycled()) floorPlan.recycle();
+        floorPlan = null;
+        if (imageReference == null || imageReference.trim().isEmpty()) return;
+        int imageResource = context.getResources().getIdentifier(
+                imageReference, "drawable", context.getPackageName());
+        if (imageResource == 0) return;
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inScaled = false;
         options.inSampleSize = 2;
 
         floorPlan = BitmapFactory.decodeResource(
                 context.getResources(),
-                R.drawable.floor_plan_redraw,
+                imageResource,
                 options
         );
 
@@ -143,6 +139,19 @@ public class FloorPlanRenderer {
         return mapMetadata;
     }
 
+    public void setMapMetadata(MapMetadata metadata) {
+        if (metadata == null || metadata.getImageWidth() <= 0
+                || metadata.getImageHeight() <= 0 || metadata.getMetrePerPixel() <= 0) {
+            mapMetadata = null;
+            coordinateTransformer = null;
+            loadFloorPlan(null);
+            return;
+        }
+        mapMetadata = metadata;
+        coordinateTransformer = new MapCoordinateTransformer(metadata);
+        loadFloorPlan(metadata.getImageReference());
+    }
+
     public void release() {
         if (floorPlan != null && !floorPlan.isRecycled()) {
             floorPlan.recycle();
@@ -170,7 +179,7 @@ public class FloorPlanRenderer {
             float screenY,
             Matrix imageMatrix
     ) {
-        if (floorPlan == null) {
+        if (floorPlan == null || coordinateTransformer == null) {
             return null;
         }
 
@@ -220,19 +229,19 @@ public class FloorPlanRenderer {
         canvas.save();
         canvas.concat(imageMatrix);
 
-        float spacingX = GRID_SPACING_ORIGINAL
-                * floorPlan.getWidth()
-                / ORIGINAL_IMAGE_WIDTH;
-        float spacingY = GRID_SPACING_ORIGINAL
-                * floorPlan.getHeight()
-                / ORIGINAL_IMAGE_HEIGHT;
-
-        for (float x = 0; x <= floorPlan.getWidth(); x += spacingX) {
-            canvas.drawLine(x, 0, x, floorPlan.getHeight(), gridPaint);
-        }
-
-        for (float y = 0; y <= floorPlan.getHeight(); y += spacingY) {
-            canvas.drawLine(0, y, floorPlan.getWidth(), y, gridPaint);
+        if (mapMetadata != null) {
+            float spacingX = GRID_SPACING_ORIGINAL * floorPlan.getWidth()
+                    / (float) mapMetadata.getImageWidth();
+            float spacingY = GRID_SPACING_ORIGINAL * floorPlan.getHeight()
+                    / (float) mapMetadata.getImageHeight();
+            if (spacingX > 0 && spacingY > 0) {
+                for (float x = 0; x <= floorPlan.getWidth(); x += spacingX) {
+                    canvas.drawLine(x, 0, x, floorPlan.getHeight(), gridPaint);
+                }
+                for (float y = 0; y <= floorPlan.getHeight(); y += spacingY) {
+                    canvas.drawLine(0, y, floorPlan.getWidth(), y, gridPaint);
+                }
+            }
         }
 
         canvas.restore();

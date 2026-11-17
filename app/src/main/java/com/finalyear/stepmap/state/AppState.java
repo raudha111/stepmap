@@ -7,7 +7,10 @@ import static com.finalyear.stepmap.data.MapRepository.MAP_FSKM;
 
 import android.os.Bundle;
 import com.finalyear.stepmap.data.BuildingRepository;
+import com.finalyear.stepmap.data.FloorRepository;
 import com.finalyear.stepmap.model.Building;
+import com.finalyear.stepmap.model.Floor;
+import com.finalyear.stepmap.model.MapMetadata;
 import com.finalyear.stepmap.model.Node;
 
 public class AppState {
@@ -29,6 +32,8 @@ public class AppState {
     // Building
     private Building selectedBuilding;
     private String selectedFloor = "2";
+    private String selectedFloorId;
+    private Floor selectedFloorRecord;
     private String selectedDestination = "";
     private Node userPosition;
     private Node selectedDestinationNode;
@@ -49,6 +54,7 @@ public class AppState {
         outState.putString(KEY_SELECTED_MAP, selectedMapId);
         outState.putString(KEY_SELECTED_BUILDING, selectedBuilding == null ? "" : selectedBuilding.buildId);
         outState.putString(KEY_SELECTED_FLOOR, selectedFloor);
+        outState.putString("selected_floor_id", selectedFloorId);
         outState.putString(KEY_DESTINATION, selectedDestination);
         outState.putString(KEY_BUILDING_QUERY, buildingQuery);
         outState.putString(KEY_MAP_QUERY, mapQuery);
@@ -60,10 +66,24 @@ public class AppState {
         outState.putString(KEY_SETUP_HEIGHT, setupHeight);
     }
 
-    public void restoreInstanceState(Bundle state, BuildingRepository buildingRepository) {
+    public void restoreInstanceState(Bundle state, BuildingRepository buildingRepository,
+                                     FloorRepository floorRepository) {
         selectedMapId = state.getString(KEY_SELECTED_MAP, MAP_FSKM);
-        selectedBuilding = buildingRepository.findBuilding(state.getString(KEY_SELECTED_BUILDING, ""));
+        if ("fskm".equals(selectedMapId)) selectedMapId = MAP_FSKM;
+        String buildingId = state.getString(KEY_SELECTED_BUILDING, "");
+        if ("fskm-cs1".equals(buildingId)) buildingId = "build001";
+        selectedBuilding = buildingRepository.findBuilding(buildingId);
         selectedFloor = state.getString(KEY_SELECTED_FLOOR, "2");
+        selectedFloorId = state.getString("selected_floor_id");
+        selectedFloorRecord = floorRepository.findFloor(selectedFloorId);
+        if (selectedFloorRecord == null && selectedBuilding != null && !selectedBuilding.demo) {
+            for (Floor floor : floorRepository.getFloorsForBuilding(selectedBuilding.buildId)) {
+                if (String.valueOf(floor.getFloorNumber()).equals(selectedFloor)) {
+                    setSelectedFloorRecord(floor);
+                    break;
+                }
+            }
+        }
         selectedDestination = state.getString(KEY_DESTINATION, "");
         buildingQuery = state.getString(KEY_BUILDING_QUERY, "");
         mapQuery = state.getString(KEY_MAP_QUERY, "");
@@ -124,6 +144,20 @@ public class AppState {
 
     public void setSelectedFloor(String selectedFloor) {
         this.selectedFloor = selectedFloor;
+    }
+
+    public String getSelectedFloorId() { return selectedFloorId; }
+
+    public Floor getSelectedFloorRecord() { return selectedFloorRecord; }
+
+    public MapMetadata getSelectedFloorMetadata() {
+        return selectedFloorRecord == null ? null : selectedFloorRecord.getMapMetadata();
+    }
+
+    public void setSelectedFloorRecord(Floor floor) {
+        selectedFloorRecord = floor;
+        selectedFloorId = floor == null ? null : floor.getFloorId();
+        if (floor != null) selectedFloor = String.valueOf(floor.getFloorNumber());
     }
 
     public String getSelectedDestination() {

@@ -22,6 +22,7 @@ public class FloorPlanGestureHandler {
     private static final float MAX_ZOOM = 5f;
 
     private final View view;
+    private Bitmap bitmap;
     private final Matrix imageMatrix = new Matrix();
     private final RectF imageBounds = new RectF();
 
@@ -45,6 +46,7 @@ public class FloorPlanGestureHandler {
             Bitmap bitmap
     ) {
         this.view = view;
+        this.bitmap = bitmap;
 
         touchSlop = ViewConfiguration
                 .get(context)
@@ -76,7 +78,7 @@ public class FloorPlanGestureHandler {
 
                         currentScale = newScale;
 
-                        clampImagePosition(bitmap);
+                        clampImagePosition(FloorPlanGestureHandler.this.bitmap);
                         view.invalidate();
 
                         return true;
@@ -91,6 +93,11 @@ public class FloorPlanGestureHandler {
 
     public Matrix getImageMatrix() {
         return imageMatrix;
+    }
+
+    public void setBitmap(Bitmap bitmap) {
+        this.bitmap = bitmap;
+        resetZoom(bitmap, view.getWidth(), view.getHeight());
     }
 
     public void resetZoom(

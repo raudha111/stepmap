@@ -1,6 +1,5 @@
 package com.finalyear.stepmap;
 
-import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.view.View;
 import androidx.annotation.Nullable;
@@ -10,6 +9,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.finalyear.stepmap.data.BuildingRepository;
+import com.finalyear.stepmap.data.DemoContentRepository;
+import com.finalyear.stepmap.data.FloorRepository;
 import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.data.ProfileRepository;
 import com.finalyear.stepmap.data.WalkPathRepository;
@@ -42,6 +43,8 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private WalkPathRepository walkPathRepository;
     private BuildingRepository buildingRepository;
     private ProfileRepository profileRepository;
+    private DatabaseHelper databaseHelper;
+    private FloorRepository floorRepository;
     private DialogManager dialogManager;
 
     private HomeScreen homeScreen;
@@ -63,15 +66,18 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
         super.onCreate(savedInstanceState);
 
-        mapRepository = new MapRepository();
-        buildingRepository = new BuildingRepository();
+        databaseHelper = new DatabaseHelper(this);
+        DemoContentRepository demoContent = new DemoContentRepository();
+        floorRepository = new FloorRepository(databaseHelper);
+        mapRepository = new MapRepository(databaseHelper, demoContent);
+        buildingRepository = new BuildingRepository(databaseHelper, floorRepository, demoContent);
         nodeRepository = new NodeRepository();
         walkPathRepository = new WalkPathRepository();
         dialogManager = new DialogManager(this);
 
         if (savedInstanceState != null && savedInstanceState.containsKey("screen")) {
             screenNavigator.restoreState(savedInstanceState);
-            appState.restoreInstanceState(savedInstanceState, buildingRepository);
+            appState.restoreInstanceState(savedInstanceState, buildingRepository, floorRepository);
         } else if (!profileRepository.isProfileComplete()) {
             profileRepository.loadSetupDraft(appState);
             screenNavigator.display(Screen.PROFILE_SETUP, false);
@@ -90,9 +96,9 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
 
     private void initializeScreens() {
         buildingScreen = new BuildingScreen(this, appState, mapRepository,
-                buildingRepository, dialogManager, this);
+                buildingRepository, floorRepository, dialogManager, this);
         homeScreen = new HomeScreen(this, buildingScreen, this);
-        floorScreen = new FloorScreen(this, appState, dialogManager, this);
+        floorScreen = new FloorScreen(this, appState, floorRepository, dialogManager, this);
         searchScreen = new SearchScreen(this, appState, nodeRepository, walkPathRepository, dialogManager, this);
         navigationScreen = new NavigationScreen(this, appState, dialogManager, this);
         profileScreen = new ProfileScreen(this, profileRepository, this);
@@ -133,14 +139,17 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 break;
             case SEARCH:
                 setContentView(R.layout.activity_search);
+                applySelectedFloorMetadata(R.id.floorPlanView);
                 searchScreen.bind();
                 break;
             case NODE_AUTHORING:
                 setContentView(R.layout.activity_node_authoring);
+                applySelectedFloorMetadata(R.id.authoring_floor_plan);
                 nodeAuthoringScreen.bind();
                 break;
             case WALK_AUTHORING:
                 setContentView(R.layout.activity_walkpath_authoring);
+                applySelectedFloorMetadata(R.id.walkpath_floor_plan);
                 walkPathAuthoringScreen.bind();
                 break;
             case NAVIGATION:
@@ -162,11 +171,19 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         }
         applySystemInsets();
 
-        DatabaseHelper dbHelper = new DatabaseHelper(this);
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
+    }
 
-        db.close();
-        dbHelper.close();
+    private void applySelectedFloorMetadata(int viewId) {
+        FloorPlanView mapView = findViewById(viewId);
+        if (mapView != null && appState.getSelectedFloorMetadata() != null) {
+            mapView.setMapMetadata(appState.getSelectedFloorMetadata());
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (databaseHelper != null) databaseHelper.close();
+        super.onDestroy();
     }
 
     private void applySystemInsets() {

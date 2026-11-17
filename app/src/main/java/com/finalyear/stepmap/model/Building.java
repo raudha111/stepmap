@@ -7,7 +7,7 @@ public final class Building {
     public final String mapId;
     public final String adminId;
     public final String buildName;
-    public final String buildSubtitle;
+    public final String buildCaption;
     public final String buildPin;
     public final Integer floorCount;
     public final List<String> floorNumbers;
@@ -15,13 +15,13 @@ public final class Building {
     public final boolean restricted;
 
     public Building(String buildId, String mapId, String adminId, String buildName,
-                    String buildSubtitle, String buildPin, Integer floorCount,
+                    String buildCaption, String buildPin, Integer floorCount,
                     List<String> floorNumbers, boolean demo, boolean restricted) {
         this.buildId = buildId;
         this.mapId = mapId;
         this.adminId = adminId;
         this.buildName = buildName;
-        this.buildSubtitle = buildSubtitle;
+        this.buildCaption = buildCaption;
         this.buildPin = buildPin;
         this.floorCount = floorCount;
         this.floorNumbers = floorNumbers;
@@ -45,8 +45,8 @@ public final class Building {
         return buildName;
     }
 
-    public String getBuildSubtitle() {
-        return buildSubtitle;
+    public String getBuildCaption() {
+        return buildCaption;
     }
 
     public String getBuildPin() {
