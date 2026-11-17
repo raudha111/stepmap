@@ -184,7 +184,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:layout_marginTop="14dp"
-                        android:text="Open navigation UI preview" />
+                        android:text="Start Navigation" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>

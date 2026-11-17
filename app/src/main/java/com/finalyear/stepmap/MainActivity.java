@@ -159,6 +159,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 break;
             case NAVIGATION:
                 setContentView(R.layout.activity_navigation);
+                applySelectedFloorMetadata(R.id.navigation_map);
                 navigationScreen.bind();
                 break;
             case PROFILE:

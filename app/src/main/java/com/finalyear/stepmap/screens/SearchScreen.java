@@ -277,7 +277,7 @@ public final class SearchScreen {
                             .show();
                 });
 
-        // Navigation preview
+        // Start the display-only navigation screen.
         MaterialButton preview =
                 activity.findViewById(R.id.navigation_preview_button);
 
@@ -293,8 +293,30 @@ public final class SearchScreen {
                 return;
             }
 
-            // Confirm that the destination belongs to the current floor.
-            if (!currentFloorKey.equals(selectedRoom.getFloorId())) {
+            if (currentFloorKey == null || state.getSelectedFloorRecord() == null
+                    || !currentFloorKey.equals(state.getSelectedFloorRecord().getFloorId())) {
+                dialogs.showError(
+                        "Floor unavailable",
+                        "Select a database-backed floor before starting navigation."
+                );
+                return;
+            }
+
+            Node visualUserPosition = state.getUserPosition();
+            if (visualUserPosition == null
+                    || !currentFloorKey.equals(visualUserPosition.getFloorId())
+                    || !"USER_POSITION".equals(visualUserPosition.getNodeType())) {
+                dialogs.showError(
+                        "Select a visual position",
+                        "Select your visual user-position placeholder on this floor first. " +
+                                "It is not verified and will not be treated as a route start."
+                );
+                return;
+            }
+
+            // Confirm that the selected persisted room node belongs to this floor.
+            if (!currentFloorKey.equals(selectedRoom.getFloorId())
+                    || !"ROOM".equals(selectedRoom.getNodeType())) {
                 state.clearSelectedDestinationNode();
                 state.setSelectedDestination("");
 

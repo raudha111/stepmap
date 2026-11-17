@@ -11,7 +11,7 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <com.finalyear.stepmap.MapPreviewView
+        <com.finalyear.stepmap.FloorPlanView
             android:id="@+id/navigation_map"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
@@ -37,7 +37,7 @@
             android:background="@color/demo_badge_bg"
             android:paddingHorizontal="10dp"
             android:paddingVertical="7dp"
-            android:text="UI PREVIEW" />
+            android:text="DISPLAY ONLY" />
 
     </FrameLayout>
 
@@ -59,7 +59,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.08"
-                android:text="NAVIGATION PREVIEW" />
+                android:text="NAVIGATION" />
 
             <TextView
                 android:id="@+id/navigation_destination"
@@ -70,12 +70,20 @@
                 android:text="Destination not selected" />
 
             <TextView
+                android:id="@+id/navigation_floor_context"
+                style="@style/SupportingText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="Selected building · Floor" />
+
+            <TextView
                 android:id="@+id/navigation_status"
                 style="@style/SupportingText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="No route or live position is shown. Verified map and routing data are not available." />
+                android:text="Green marker: visual user-position placeholder only. It is not a verified position or valid route start. No route is calculated." />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/stop_navigation"
