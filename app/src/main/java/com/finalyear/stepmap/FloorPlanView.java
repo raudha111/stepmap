@@ -32,6 +32,7 @@ public class FloorPlanView extends View {
 
     private final List<Node> pathNodes = new ArrayList<>();
     private final List<List<Node>> savedPathSegments = new ArrayList<>();
+    private final List<Node> calculatedRoute = new ArrayList<>();
     private final Set<String> highlightedNodeIds = new LinkedHashSet<>();
 
     private String searchResultNodeId;
@@ -144,6 +145,13 @@ public class FloorPlanView extends View {
         invalidate();
     }
 
+    /** Sets the ordered route overlay separately from authoring paths and map markers. */
+    public void setCalculatedRoute(List<Node> routeNodes) {
+        calculatedRoute.clear();
+        if (routeNodes != null) calculatedRoute.addAll(routeNodes);
+        invalidate();
+    }
+
     /**
      * Highlights the supplied nodes with the shared selected-node ring style.
      */
@@ -240,6 +248,7 @@ public class FloorPlanView extends View {
                 placementController.getNodes(),
                 pathNodes,
                 savedPathSegments,
+                calculatedRoute,
                 userPosition,
                 highlightedNodeIds,
                 searchResultNodeId

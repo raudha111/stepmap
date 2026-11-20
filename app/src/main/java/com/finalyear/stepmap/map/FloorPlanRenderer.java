@@ -214,6 +214,7 @@ public class FloorPlanRenderer {
             List<Node> nodes,
             List<Node> pathNodes,
             List<List<Node>> savedPathSegments,
+            List<Node> calculatedRoute,
             Node userPosition,
             Set<String> highlightedNodeIds,
             String searchResultNodeId
@@ -251,7 +252,10 @@ public class FloorPlanRenderer {
         }
 
         drawPathSegment(canvas, pathNodes, imageMatrix);
-        drawNodeMarkers(canvas, nodes, pathNodes, savedPathSegments, imageMatrix);
+        drawPathSegment(canvas, calculatedRoute, imageMatrix);
+        List<Node> markerPathNodes = calculatedRoute == null || calculatedRoute.isEmpty()
+                ? pathNodes : java.util.Collections.emptyList();
+        drawNodeMarkers(canvas, nodes, markerPathNodes, savedPathSegments, imageMatrix);
         drawHighlightRings(
                 canvas,
                 nodes,

@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase;
 
 import com.finalyear.stepmap.database.DatabaseHelper;
 import com.finalyear.stepmap.model.MapCoordinate;
+import com.finalyear.stepmap.model.Edge;
 import com.finalyear.stepmap.model.Node;
 import com.finalyear.stepmap.model.WalkablePath;
 
@@ -93,6 +94,28 @@ public class WalkPathRepository {
         List<WalkablePath> paths = pathsByFloor.get(floorKey);
 
         return paths != null && !paths.isEmpty();
+    }
+
+    /** Returns persisted physical edge records whose two endpoints belong to the requested floor. */
+    public List<Edge> getEdges(String floorId) {
+        if (databaseHelper == null) {
+            throw new IllegalStateException("Database-backed repository required");
+        }
+        List<Edge> edges = new ArrayList<>();
+        if (floorId == null) return edges;
+        SQLiteDatabase db = databaseHelper.getReadableDatabase();
+        try (Cursor cursor = db.rawQuery("SELECT e.EDGE_ID, e.CONNECTION_ID, e.EDGE_WEIGHT, " +
+                "e.FK_EDGE_START, e.FK_EDGE_END FROM TB_EDGE e " +
+                "JOIN TB_NODE s ON s.NODE_ID = e.FK_EDGE_START " +
+                "JOIN TB_NODE t ON t.NODE_ID = e.FK_EDGE_END " +
+                "WHERE s.FK_FLOOR_ID = ? AND t.FK_FLOOR_ID = ? " +
+                "ORDER BY e.EDGE_ID", new String[]{floorId, floorId})) {
+            while (cursor.moveToNext()) {
+                edges.add(new Edge(cursor.getString(0), cursor.getString(1), cursor.getDouble(2),
+                        cursor.getString(3), cursor.getString(4)));
+            }
+        }
+        return edges;
     }
 
     /**
