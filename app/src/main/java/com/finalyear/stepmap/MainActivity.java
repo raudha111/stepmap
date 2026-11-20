@@ -1,6 +1,9 @@
 package com.finalyear.stepmap;
 
 import android.os.Bundle;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.view.View;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -34,6 +37,7 @@ import com.finalyear.stepmap.data.NodeRepository;
 import com.finalyear.stepmap.screens.NodeAuthoringScreen;
 import android.graphics.PointF;
 import com.finalyear.stepmap.sensors.RawSensorReader;
+import com.finalyear.stepmap.sensors.NativeStepDetector;
 
 /** Owns the Activity lifecycle and dispatches layouts to their screen controllers. */
 public class MainActivity extends AppCompatActivity implements ScreenHost {
@@ -50,6 +54,9 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private FloorRepository floorRepository;
     private DialogManager dialogManager;
     private RawSensorReader rawSensorReader;
+    private NativeStepDetector nativeStepDetector;
+    private boolean permissionRequestInFlight;
+    private boolean permissionRequestedThisInstance;
 
     private HomeScreen homeScreen;
     private BuildingScreen buildingScreen;
@@ -71,6 +78,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         super.onCreate(savedInstanceState);
 
         rawSensorReader = new RawSensorReader(this);
+        nativeStepDetector = new NativeStepDetector(this);
 
         databaseHelper = new DatabaseHelper(this);
         DemoContentRepository demoContent = new DemoContentRepository();
@@ -194,6 +202,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     @Override
     protected void onDestroy() {
         if (rawSensorReader != null) rawSensorReader.stop();
+        if (nativeStepDetector != null) nativeStepDetector.stop();
         if (databaseHelper != null) databaseHelper.close();
         super.onDestroy();
     }
@@ -202,12 +211,46 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     protected void onResume() {
         super.onResume();
         if (rawSensorReader != null) rawSensorReader.start();
+        startStepDetectionWhenPermitted();
     }
 
     @Override
     protected void onPause() {
         if (rawSensorReader != null) rawSensorReader.stop();
+        if (nativeStepDetector != null) nativeStepDetector.stop();
         super.onPause();
+    }
+
+    private void startStepDetectionWhenPermitted() {
+        if (nativeStepDetector == null) return;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)
+                == PackageManager.PERMISSION_GRANTED) {
+            nativeStepDetector.start();
+            return;
+        }
+        if (!permissionRequestedThisInstance && !permissionRequestInFlight) {
+            permissionRequestedThisInstance = true;
+            permissionRequestInFlight = true;
+            requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION},
+                    REQUEST_ACTIVITY_RECOGNITION);
+        }
+    }
+
+    private static final int REQUEST_ACTIVITY_RECOGNITION = 8102;
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                           int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_ACTIVITY_RECOGNITION) return;
+        permissionRequestInFlight = false;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            if (nativeStepDetector != null) nativeStepDetector.start();
+        } else {
+            android.util.Log.w("StepMapSensors",
+                    "Activity recognition permission denied; step detection disabled");
+        }
     }
 
     private void applySystemInsets() {
