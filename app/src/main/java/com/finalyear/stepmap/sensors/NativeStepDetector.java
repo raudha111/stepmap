@@ -15,6 +15,11 @@ public final class NativeStepDetector implements SensorEventListener {
     private final Sensor stepSensor;
     private int stepCount;
     private boolean registered;
+    private OnStepCountChangedListener stepCountChangedListener;
+
+    public interface OnStepCountChangedListener {
+        void onStepCountChanged(int stepCount);
+    }
 
     public NativeStepDetector(Context context) {
         sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
@@ -41,6 +46,16 @@ public final class NativeStepDetector implements SensorEventListener {
         registered = false;
     }
 
+    public boolean isAvailable() { return stepSensor != null; }
+
+    public boolean isRegistered() { return registered; }
+
+    public int getStepCount() { return stepCount; }
+
+    public void setOnStepCountChangedListener(OnStepCountChangedListener listener) {
+        stepCountChangedListener = listener;
+    }
+
     @Override
     public void onSensorChanged(SensorEvent event) {
         if (event.sensor.getType() != Sensor.TYPE_STEP_DETECTOR) return;
@@ -48,6 +63,9 @@ public final class NativeStepDetector implements SensorEventListener {
         Log.i(TAG, "step detected timestampNs=" + event.timestamp
                 + " accuracy=" + event.accuracy
                 + " total=" + stepCount);
+        if (stepCountChangedListener != null) {
+            stepCountChangedListener.onStepCountChanged(stepCount);
+        }
     }
 
     @Override

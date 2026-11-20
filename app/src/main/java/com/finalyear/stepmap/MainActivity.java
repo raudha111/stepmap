@@ -4,7 +4,14 @@ import android.os.Bundle;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Looper;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.view.Gravity;
+import android.view.ViewGroup;
 import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -39,6 +46,7 @@ import android.graphics.PointF;
 import com.finalyear.stepmap.sensors.RawSensorReader;
 import com.finalyear.stepmap.sensors.NativeStepDetector;
 import com.finalyear.stepmap.sensors.HeadingEstimator;
+import java.util.Locale;
 
 /** Owns the Activity lifecycle and dispatches layouts to their screen controllers. */
 public class MainActivity extends AppCompatActivity implements ScreenHost {
@@ -57,6 +65,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private RawSensorReader rawSensorReader;
     private NativeStepDetector nativeStepDetector;
     private HeadingEstimator headingEstimator;
+    private TextView sensorDebugText;
     private boolean permissionRequestInFlight;
     private boolean permissionRequestedThisInstance;
 
@@ -82,6 +91,9 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         rawSensorReader = new RawSensorReader(this);
         nativeStepDetector = new NativeStepDetector(this);
         headingEstimator = new HeadingEstimator(this);
+        nativeStepDetector.setOnStepCountChangedListener(count -> updateSensorDebugDisplay());
+        headingEstimator.setOnHeadingChangedListener(
+                (degrees, direction) -> updateSensorDebugDisplay());
 
         databaseHelper = new DatabaseHelper(this);
         DemoContentRepository demoContent = new DemoContentRepository();
@@ -191,8 +203,65 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 profileSetupScreen.bindProfileSetup();
                 break;
         }
+        installSensorDebugStrip();
         applySystemInsets();
 
+    }
+
+    /** Reserves a fixed footer below the current screen content on every screen. */
+    private void installSensorDebugStrip() {
+        ViewGroup content = findViewById(android.R.id.content);
+        if (content == null || content.getChildCount() == 0) return;
+
+        View screenContent = content.getChildAt(0);
+        content.removeAllViews();
+
+        LinearLayout screenWithDebug = new LinearLayout(this);
+        screenWithDebug.setOrientation(LinearLayout.VERTICAL);
+        content.addView(screenWithDebug, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        screenWithDebug.addView(screenContent, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        TextView debugText = new TextView(this);
+        debugText.setGravity(Gravity.CENTER_VERTICAL);
+        debugText.setSingleLine(true);
+        debugText.setTextColor(Color.WHITE);
+        debugText.setTextSize(13);
+        debugText.setTypeface(Typeface.MONOSPACE);
+        int horizontalPadding = dp(12);
+        debugText.setPadding(horizontalPadding, 0, horizontalPadding, 0);
+        debugText.setBackgroundColor(Color.rgb(38, 43, 49));
+        screenWithDebug.addView(debugText, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
+        sensorDebugText = debugText;
+        updateSensorDebugDisplay();
+    }
+
+    private void updateSensorDebugDisplay() {
+        TextView target = sensorDebugText;
+        if (target == null) return;
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread(this::updateSensorDebugDisplay);
+            return;
+        }
+
+        String steps = nativeStepDetector != null && nativeStepDetector.isAvailable()
+                && nativeStepDetector.isRegistered()
+                ? String.valueOf(nativeStepDetector.getStepCount()) : "--";
+        float headingDegrees = headingEstimator == null
+                ? Float.NaN : headingEstimator.getLatestHeadingDegrees();
+        String heading = Float.isNaN(headingDegrees) || headingEstimator == null
+                || "UNKNOWN".equals(headingEstimator.getLatestCardinalDirection())
+                ? "--"
+                : String.format(Locale.US, "%s (%.1f°)",
+                        headingEstimator.getLatestCardinalDirection(), headingDegrees);
+        String value = "STEP: " + steps + " | HEADING: " + heading;
+        if (!value.contentEquals(target.getText())) target.setText(value);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void applySelectedFloorMetadata(int viewId) {
@@ -217,6 +286,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         if (rawSensorReader != null) rawSensorReader.start();
         startStepDetectionWhenPermitted();
         if (headingEstimator != null) headingEstimator.start();
+        updateSensorDebugDisplay();
     }
 
     @Override
@@ -233,6 +303,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)
                 == PackageManager.PERMISSION_GRANTED) {
             nativeStepDetector.start();
+            updateSensorDebugDisplay();
             return;
         }
         if (!permissionRequestedThisInstance && !permissionRequestInFlight) {
@@ -253,9 +324,11 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         permissionRequestInFlight = false;
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             if (nativeStepDetector != null) nativeStepDetector.start();
+            updateSensorDebugDisplay();
         } else {
             android.util.Log.w("StepMapSensors",
                     "Activity recognition permission denied; step detection disabled");
+            updateSensorDebugDisplay();
         }
     }
 

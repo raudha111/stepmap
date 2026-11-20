@@ -30,6 +30,11 @@ public final class HeadingEstimator implements SensorEventListener {
     private boolean registered;
     private float lastLoggedHeadingDegrees = Float.NaN;
     private long lastLoggedTimestampNs;
+    private OnHeadingChangedListener headingChangedListener;
+
+    public interface OnHeadingChangedListener {
+        void onHeadingChanged(float headingDegrees, String cardinalDirection);
+    }
 
     public HeadingEstimator(Context context) {
         sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
@@ -79,6 +84,9 @@ public final class HeadingEstimator implements SensorEventListener {
         latestHeadingAccuracyRadians = event.values.length > 4 ? event.values[4] : -1.0f;
 
         maybeLogHeading(event.timestamp, heading);
+        if (headingChangedListener != null) {
+            headingChangedListener.onHeadingChanged(heading, latestCardinalDirection);
+        }
     }
 
     private void maybeLogHeading(long timestampNs, float headingDegrees) {
@@ -135,6 +143,10 @@ public final class HeadingEstimator implements SensorEventListener {
     /** Returns the Android sensor accuracy status. */
     public int getLatestSensorAccuracy() {
         return latestSensorAccuracy;
+    }
+
+    public void setOnHeadingChangedListener(OnHeadingChangedListener listener) {
+        headingChangedListener = listener;
     }
 
     @Override
