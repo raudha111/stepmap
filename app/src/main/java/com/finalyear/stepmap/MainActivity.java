@@ -33,6 +33,7 @@ import com.finalyear.stepmap.state.AppState;
 import com.finalyear.stepmap.data.NodeRepository;
 import com.finalyear.stepmap.screens.NodeAuthoringScreen;
 import android.graphics.PointF;
+import com.finalyear.stepmap.sensors.RawSensorReader;
 
 /** Owns the Activity lifecycle and dispatches layouts to their screen controllers. */
 public class MainActivity extends AppCompatActivity implements ScreenHost {
@@ -48,6 +49,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private DatabaseHelper databaseHelper;
     private FloorRepository floorRepository;
     private DialogManager dialogManager;
+    private RawSensorReader rawSensorReader;
 
     private HomeScreen homeScreen;
     private BuildingScreen buildingScreen;
@@ -67,6 +69,8 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         AppCompatDelegate.setDefaultNightMode(profileRepository.isDarkModeEnabled()
                 ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
         super.onCreate(savedInstanceState);
+
+        rawSensorReader = new RawSensorReader(this);
 
         databaseHelper = new DatabaseHelper(this);
         DemoContentRepository demoContent = new DemoContentRepository();
@@ -189,8 +193,21 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
 
     @Override
     protected void onDestroy() {
+        if (rawSensorReader != null) rawSensorReader.stop();
         if (databaseHelper != null) databaseHelper.close();
         super.onDestroy();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (rawSensorReader != null) rawSensorReader.start();
+    }
+
+    @Override
+    protected void onPause() {
+        if (rawSensorReader != null) rawSensorReader.stop();
+        super.onPause();
     }
 
     private void applySystemInsets() {
