@@ -38,6 +38,7 @@ import com.finalyear.stepmap.screens.NodeAuthoringScreen;
 import android.graphics.PointF;
 import com.finalyear.stepmap.sensors.RawSensorReader;
 import com.finalyear.stepmap.sensors.NativeStepDetector;
+import com.finalyear.stepmap.sensors.HeadingEstimator;
 
 /** Owns the Activity lifecycle and dispatches layouts to their screen controllers. */
 public class MainActivity extends AppCompatActivity implements ScreenHost {
@@ -55,6 +56,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private DialogManager dialogManager;
     private RawSensorReader rawSensorReader;
     private NativeStepDetector nativeStepDetector;
+    private HeadingEstimator headingEstimator;
     private boolean permissionRequestInFlight;
     private boolean permissionRequestedThisInstance;
 
@@ -79,6 +81,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
 
         rawSensorReader = new RawSensorReader(this);
         nativeStepDetector = new NativeStepDetector(this);
+        headingEstimator = new HeadingEstimator(this);
 
         databaseHelper = new DatabaseHelper(this);
         DemoContentRepository demoContent = new DemoContentRepository();
@@ -203,6 +206,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     protected void onDestroy() {
         if (rawSensorReader != null) rawSensorReader.stop();
         if (nativeStepDetector != null) nativeStepDetector.stop();
+        if (headingEstimator != null) headingEstimator.stop();
         if (databaseHelper != null) databaseHelper.close();
         super.onDestroy();
     }
@@ -212,12 +216,14 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         super.onResume();
         if (rawSensorReader != null) rawSensorReader.start();
         startStepDetectionWhenPermitted();
+        if (headingEstimator != null) headingEstimator.start();
     }
 
     @Override
     protected void onPause() {
         if (rawSensorReader != null) rawSensorReader.stop();
         if (nativeStepDetector != null) nativeStepDetector.stop();
+        if (headingEstimator != null) headingEstimator.stop();
         super.onPause();
     }
 
