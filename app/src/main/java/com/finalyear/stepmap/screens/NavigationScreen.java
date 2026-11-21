@@ -22,8 +22,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Displays the selected floor and calculates one initial route when the screen opens. */
+// Displays the selected floor and calculates one initial route when the screen opens.
 public final class NavigationScreen {
+
+    // =====================================
+    // FIELDS
+    // =====================================
+
     private final Activity activity;
     private final AppState state;
     private final NodeRepository nodeRepository;
@@ -37,9 +42,19 @@ public final class NavigationScreen {
     private ProductionFloorGraph floorGraph;
     private List<Node> calculatedRouteNodes = Collections.emptyList();
 
-    public NavigationScreen(Activity activity, AppState state,
-                            NodeRepository nodeRepository, WalkPathRepository walkPathRepository,
-                            RoomRepository roomRepository, DialogManager dialogs, ScreenHost host) {
+    // =====================================
+    // CONSTRUCTOR
+    // =====================================
+
+    // Stores the dependencies required to bind and operate the navigation screen.
+    public NavigationScreen(
+            Activity activity,
+            AppState state,
+            NodeRepository nodeRepository,
+            WalkPathRepository walkPathRepository,
+            RoomRepository roomRepository,
+            DialogManager dialogs,
+            ScreenHost host) {
         this.activity = activity;
         this.state = state;
         this.nodeRepository = nodeRepository;
@@ -49,7 +64,11 @@ public final class NavigationScreen {
         this.host = host;
     }
 
-    /** Binds the display and performs the one route calculation for this screen opening. */
+    // =====================================
+    // INITIALIZATION
+    // =====================================
+
+    // Binds the display and performs the one route calculation for this screen opening.
     public void bind() {
         views = bindViews();
         clearMapOverlays();
@@ -61,6 +80,11 @@ public final class NavigationScreen {
         calculateInitialRoute();
     }
 
+    // =====================================
+    // VIEW BINDING
+    // =====================================
+
+    // Retrieves the navigation screen views from the activity layout.
     private Views bindViews() {
         return new Views(
                 activity.findViewById(R.id.navigation_map),
@@ -70,6 +94,11 @@ public final class NavigationScreen {
         );
     }
 
+    // =====================================
+    // MAP SETUP
+    // =====================================
+
+    // Clears existing map overlays and resets the route state.
     private void clearMapOverlays() {
         views.map.setDirectionalUserPositionMarkerEnabled(true);
         views.map.setUserPositionHeadingDegrees(Float.NaN);
@@ -86,54 +115,91 @@ public final class NavigationScreen {
         calculatedRouteNodes = Collections.emptyList();
     }
 
+    // =====================================
+    // FLOOR CONTEXT
+    // =====================================
+
+    // Displays the selected building and floor information.
     private void bindFloorContext() {
         Floor floor = state.getSelectedFloorRecord();
         Building building = state.getSelectedBuilding();
+
         if (floor == null) {
             views.floorContext.setText("Floor information unavailable");
             return;
         }
-        String buildingName = building == null ? "Selected building" : building.getBuildName();
+
+        String buildingName = building == null
+                ? "Selected building"
+                : building.getBuildName();
+
         views.floorContext.setText(buildingName + " · Floor " + floor.getFloorNumber());
     }
 
+    // =====================================
+    // EVENT LISTENERS
+    // =====================================
+
+    // Connects the navigation controls to their corresponding actions.
     private void bindListeners() {
-        activity.findViewById(R.id.navigation_back).setOnClickListener(v -> host.navigateBack());
-        activity.findViewById(R.id.stop_navigation).setOnClickListener(v -> dialogs.showConfirmation(
-                "Leave navigation display?", "No navigation session is active. Return to the floor search?",
-                "Return", host::navigateBack));
+        activity.findViewById(R.id.navigation_back)
+                .setOnClickListener(v -> host.navigateBack());
+
+        activity.findViewById(R.id.stop_navigation)
+                .setOnClickListener(v -> dialogs.showConfirmation(
+                        "Leave navigation display?",
+                        "No navigation session is active. Return to the floor search?",
+                        "Return",
+                        host::navigateBack));
     }
 
-    /** Loads persisted graph data, resolves the room destination, and calculates one route. */
+    // =====================================
+    // ROUTE CALCULATION
+    // =====================================
+
+    // Loads persisted graph data, resolves the room destination, and calculates one route.
     private void calculateInitialRoute() {
         String floorId = state.getSelectedFloorId();
         Floor floor = state.getSelectedFloorRecord();
+
         if (floorId == null || floor == null || !floorId.equals(floor.getFloorId())) {
             fail("Selected floor is unavailable. No route is calculated.");
             return;
         }
+
         try {
-            floorGraph = graphBuilder.buildForFloor(floorId, nodeRepository, walkPathRepository);
+            floorGraph = graphBuilder.buildForFloor(
+                    floorId,
+                    nodeRepository,
+                    walkPathRepository);
         } catch (RuntimeException error) {
             fail("Floor graph could not be loaded. No route is calculated.");
             return;
         }
+
         if (floorGraph.getNodes().isEmpty()) {
             fail("The selected floor has no graph nodes. No route is calculated.");
             return;
         }
 
         Node destination = resolvePersistedDestination(floorId);
+
         if (destination == null) {
             fail("Selected destination is not a persisted room node on this floor.");
             return;
         }
-        views.destination.setText(destination.getName() == null || destination.getName().trim().isEmpty()
-                ? "Destination not selected" : destination.getName());
+
+        views.destination.setText(
+                destination.getName() == null || destination.getName().trim().isEmpty()
+                        ? "Destination not selected"
+                        : destination.getName());
+
         views.map.setNodes(Collections.singletonList(destination));
 
         Node userPosition = state.getUserPosition();
-        if (userPosition == null || userPosition.getCoordinate() == null
+
+        if (userPosition == null
+                || userPosition.getCoordinate() == null
                 || !floorId.equals(userPosition.getFloorId())
                 || !"USER_POSITION".equals(userPosition.getNodeType())
                 || !isFinite(userPosition.getCoordinate().getXCoord())
@@ -145,95 +211,162 @@ public final class NavigationScreen {
         // Render the existing AppState node and route from its exact original-image coordinate.
         // The nearest graph node is used only as Dijkstra's start; the marker is never moved.
         views.map.setUserPosition(userPosition);
+
         MapCoordinate userCoordinate = userPosition.getCoordinate();
         Node nearestNode = floorGraph.findNearestNode(userCoordinate);
+
         if (nearestNode == null) {
             fail("No coordinate-bearing graph node is available. No route is calculated.");
             return;
         }
+
         if (!floorGraph.hasIncidentEdges(destination.getNodeId())) {
             fail("The selected room node has no persisted connection. No route is calculated.");
             return;
         }
 
         ProductionFloorGraph.Route route;
+
         try {
-            route = floorGraph.findRoute(nearestNode.getNodeId(), destination.getNodeId());
+            route = floorGraph.findRoute(
+                    nearestNode.getNodeId(),
+                    destination.getNodeId());
         } catch (RuntimeException error) {
             fail("Route calculation failed. No route is displayed.");
             return;
         }
+
         if (!route.isReachable()) {
             fail("The destination is unreachable from the nearest graph node. No route is calculated.");
             return;
         }
+
         if (!displayCalculatedRoute(route, destination)) {
             fail("The calculated route contains invalid floor data. No route is displayed.");
             return;
         }
-        views.status.setText("Calculated route displayed. The blue directional marker remains at the " +
-                "user-supplied coordinate; routing starts at the nearest graph node.");
+
+        views.status.setText("Calculated route displayed. The blue directional marker remains at the "
+                + "user-supplied coordinate; routing starts at the nearest graph node.");
     }
 
+    // =====================================
+    // DESTINATION VALIDATION
+    // =====================================
+
+    // Confirms that the selected destination is a persisted room node on the selected floor.
     private Node resolvePersistedDestination(String floorId) {
         Node selected = state.getSelectedDestinationNode();
-        if (selected == null || !floorId.equals(selected.getFloorId())
-                || !"ROOM".equals(selected.getNodeType())) return null;
+
+        if (selected == null
+                || !floorId.equals(selected.getFloorId())
+                || !"ROOM".equals(selected.getNodeType())) {
+            return null;
+        }
 
         boolean linkedRoomExists = false;
+
         for (Room room : roomRepository.getRoomsForFloor(floorId)) {
             if (selected.getNodeId().equals(room.getNodeId())) {
                 linkedRoomExists = true;
                 break;
             }
         }
-        if (!linkedRoomExists) return null;
 
-        Node persisted = floorGraph.findNode(selected.getNodeId());
-        if (persisted == null || persisted.getCoordinate() == null
-                || !floorId.equals(persisted.getFloorId()) || !"ROOM".equals(persisted.getNodeType())) {
+        if (!linkedRoomExists) {
             return null;
         }
+
+        Node persisted = floorGraph.findNode(selected.getNodeId());
+
+        if (persisted == null
+                || persisted.getCoordinate() == null
+                || !floorId.equals(persisted.getFloorId())
+                || !"ROOM".equals(persisted.getNodeType())) {
+            return null;
+        }
+
         return persisted;
     }
 
-    private boolean displayCalculatedRoute(ProductionFloorGraph.Route route, Node destination) {
-        if (route == null || !route.isReachable()) return false;
-        List<Node> routeNodes = route.getNodes();
-        if (routeNodes.isEmpty()
-                || !destination.getNodeId().equals(routeNodes.get(routeNodes.size() - 1).getNodeId())) {
+    // =====================================
+    // ROUTE DISPLAY
+    // =====================================
+
+    // Validates the calculated route against persisted floor nodes before displaying it.
+    private boolean displayCalculatedRoute(
+            ProductionFloorGraph.Route route,
+            Node destination) {
+        if (route == null || !route.isReachable()) {
             return false;
         }
+
+        List<Node> routeNodes = route.getNodes();
+
+        if (routeNodes.isEmpty()
+                || !destination.getNodeId().equals(
+                routeNodes.get(routeNodes.size() - 1).getNodeId())) {
+            return false;
+        }
+
         List<Node> persistedRouteNodes = new ArrayList<>();
+
         for (Node node : routeNodes) {
-            if (node == null || !floorGraph.getFloorId().equals(node.getFloorId())) return false;
+            if (node == null || !floorGraph.getFloorId().equals(node.getFloorId())) {
+                return false;
+            }
+
             Node persisted = floorGraph.findNode(node.getNodeId());
-            if (persisted == null || persisted.getCoordinate() == null) return false;
+
+            if (persisted == null || persisted.getCoordinate() == null) {
+                return false;
+            }
+
             persistedRouteNodes.add(persisted);
         }
+
         calculatedRouteNodes = new ArrayList<>(persistedRouteNodes);
         views.map.setCalculatedRoute(calculatedRouteNodes);
         return true;
     }
 
+    // =====================================
+    // VALIDATION
+    // =====================================
+
+    // Checks whether a numeric coordinate is finite.
     private boolean isFinite(double value) {
         return !Double.isNaN(value) && !Double.isInfinite(value);
     }
 
+    // =====================================
+    // FAILURE HANDLING
+    // =====================================
+
+    // Clears the calculated route and displays the reason it could not be produced.
     private void fail(String message) {
         calculatedRouteNodes = Collections.emptyList();
         views.map.setCalculatedRoute(null);
         views.status.setText(message);
     }
 
-    /** Screen references are bound together before setup and processing begin. */
+    // =====================================
+    // VIEW REFERENCES
+    // =====================================
+
+    // Stores the screen references required by navigation setup and route processing.
     private static final class Views {
         final FloorPlanView map;
         final TextView destination;
         final TextView floorContext;
         final TextView status;
 
-        Views(FloorPlanView map, TextView destination, TextView floorContext, TextView status) {
+        // Stores the bound screen references.
+        Views(
+                FloorPlanView map,
+                TextView destination,
+                TextView floorContext,
+                TextView status) {
             this.map = map;
             this.destination = destination;
             this.floorContext = floorContext;

@@ -1,4 +1,3 @@
-
 package com.finalyear.stepmap.screens;
 
 import android.app.Activity;
@@ -28,7 +27,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+// Manages node placement, selection, editing, deletion, and saved node display for floor authoring.
 public final class NodeAuthoringScreen {
+
+// =====================================
+// FIELDS
+// =====================================
 
     private final Activity activity;
     private final AppState state;
@@ -61,10 +65,16 @@ public final class NodeAuthoringScreen {
             "ENTRANCE"
     };
 
+// =====================================
+// CONSTRUCTOR
+// =====================================
+
+    // Stores the dependencies required for node authoring operations.
     public NodeAuthoringScreen(
             Activity activity,
             AppState state,
-            NodeRepository nodeRepository, WalkPathRepository walkPathRepository,
+            NodeRepository nodeRepository,
+            WalkPathRepository walkPathRepository,
             RoomRepository roomRepository,
             DialogManager dialogs,
             ScreenHost host
@@ -78,9 +88,12 @@ public final class NodeAuthoringScreen {
         this.host = host;
     }
 
-    public void bind() {
+// =====================================
+// INITIALIZATION AND VIEW BINDING
+// =====================================
 
-        // Find the views.
+    // Binds the views, initializes the selected floor, and registers authoring listeners.
+    public void bind() {
         floorPlanView = activity.findViewById(R.id.authoring_floor_plan);
         placementButton = activity.findViewById(R.id.placement_mode_button);
         saveButton = activity.findViewById(R.id.save_node_button);
@@ -91,7 +104,7 @@ public final class NodeAuthoringScreen {
         nodeTypeSpinner = activity.findViewById(R.id.node_type_spinner);
         nodeNameInput = activity.findViewById(R.id.node_name_input);
 
-        // Back button.
+        // Bind the back button.
         activity.findViewById(R.id.back_button)
                 .setOnClickListener(v -> {
                     floorPlanView.setNodePlacementEnabled(false);
@@ -99,7 +112,7 @@ public final class NodeAuthoringScreen {
                     host.navigateBack();
                 });
 
-        // Show the selected building and floor.
+        // Display the selected building and floor.
         Building building = state.getSelectedBuilding();
         String floor = state.getSelectedFloor();
 
@@ -111,7 +124,7 @@ public final class NodeAuthoringScreen {
                         + " · Floor " + floor
         );
 
-        // Set up the node type selector.
+        // Configure the node type selector.
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
                 activity,
                 android.R.layout.simple_spinner_item,
@@ -127,14 +140,13 @@ public final class NodeAuthoringScreen {
         // Identify the current floor.
         currentFloorKey = getCurrentFloorKey();
 
-        // Only allow authoring on FSKM CS1 Floor 2.
+        // Restrict authoring to FSKM CS1 Floor 2.
         boolean supportedFloor = building != null
                 && !building.demo
                 && MapRepository.MAP_FSKM.equals(building.mapId)
                 && "2".equals(floor);
 
         if (!supportedFloor || currentFloorKey == null) {
-
             placementButton.setEnabled(false);
             saveButton.setEnabled(false);
             deleteButton.setEnabled(false);
@@ -168,9 +180,8 @@ public final class NodeAuthoringScreen {
 
         placementButton.setText("Enable placement mode");
 
-        // Receive a new position when the map is tapped.
+        // Handle new map positions.
         floorPlanView.setOnNodePlacedListener(coordinate -> {
-
             pendingCoordinate = coordinate;
             selectedNode = null;
 
@@ -189,9 +200,8 @@ public final class NodeAuthoringScreen {
             refreshMapMarkers();
         });
 
-        // Receive a saved node when its marker is tapped.
+        // Handle selection of saved nodes.
         floorPlanView.setOnNodeSelectedListener(node -> {
-
             selectedNode = node;
             pendingCoordinate = null;
 
@@ -202,7 +212,9 @@ public final class NodeAuthoringScreen {
                     "Selected node: " + node.getName()
                             + " (" + node.getNodeType() + ")"
             );
+
             nodeNameInput.setText(node.getName());
+
             int typePosition = adapter.getPosition(node.getNodeType());
 
             if (typePosition >= 0) {
@@ -212,16 +224,14 @@ public final class NodeAuthoringScreen {
             refreshMapMarkers();
         });
 
-        // Enable or disable placement mode.
+        // Toggle node placement mode.
         placementButton.setOnClickListener(v -> {
-
             placementEnabled = !placementEnabled;
 
             floorPlanView.setNodePlacementEnabled(placementEnabled);
 
-            // Remove an unsaved marker when placement mode is disabled.
+            // Clear an unsaved selection when placement mode is disabled.
             if (!placementEnabled) {
-
                 pendingCoordinate = null;
                 selectedNode = null;
 
@@ -240,10 +250,8 @@ public final class NodeAuthoringScreen {
             );
         });
 
-        // Save the pending position as a node.
-        // Save a new node or update an existing node.
+        // Save a new node or update the selected node.
         saveButton.setOnClickListener(v -> {
-
             String nodeName = nodeNameInput.getText()
                     .toString()
                     .trim();
@@ -258,7 +266,6 @@ public final class NodeAuthoringScreen {
 
             // UPDATE EXISTING NODE
             if (selectedNode != null) {
-
                 Node updatedNode = new Node(
                         selectedNode.getNodeId(),
                         nodeName,
@@ -269,7 +276,10 @@ public final class NodeAuthoringScreen {
                 );
 
                 if (!nodeRepository.updateNode(currentFloorKey, updatedNode)) {
-                    dialogs.showError("Node update failed", "The saved node could not be updated.");
+                    dialogs.showError(
+                            "Node update failed",
+                            "The saved node could not be updated."
+                    );
                     return;
                 }
 
@@ -287,22 +297,43 @@ public final class NodeAuthoringScreen {
 
             // CREATE NEW NODE
             else if (pendingCoordinate != null) {
-
                 Node node;
+
                 try {
                     if ("ROOM".equals(nodeType)) {
-                        Room room = roomRepository.createRoom(currentFloorKey, nodeName,
-                                null, pendingCoordinate);
+                        Room room = roomRepository.createRoom(
+                                currentFloorKey,
+                                nodeName,
+                                null,
+                                pendingCoordinate
+                        );
+
                         node = nodeRepository.findNode(room.getNodeId());
-                        if (node == null) throw new IllegalStateException("The room node could not be reloaded");
+
+                        if (node == null) {
+                            throw new IllegalStateException(
+                                    "The room node could not be reloaded"
+                            );
+                        }
+
                     } else {
-                        node = nodeRepository.createNode(currentFloorKey, nodeName,
-                                pendingCoordinate, nodeType, false);
+                        node = nodeRepository.createNode(
+                                currentFloorKey,
+                                nodeName,
+                                pendingCoordinate,
+                                nodeType,
+                                false
+                        );
                     }
+
                 } catch (RuntimeException error) {
-                    dialogs.showError("Node save failed", "The node could not be saved. " + error.getMessage());
+                    dialogs.showError(
+                            "Node save failed",
+                            "The node could not be saved. " + error.getMessage()
+                    );
                     return;
                 }
+
                 existingNodes.add(node);
 
                 pendingCoordinate = null;
@@ -327,40 +358,59 @@ public final class NodeAuthoringScreen {
             updateNodeCount();
         });
 
+        // Delete the selected node and its connected paths.
         deleteButton.setOnClickListener(v -> {
-
             if (selectedNode == null) {
                 return;
             }
 
             Node nodeToDelete = selectedNode;
-            dialogs.showConfirmation("Delete node",
-                    "Delete " + nodeToDelete.getName() + "?" +
-                            ("ROOM".equals(nodeToDelete.getNodeType()) ? " Its room record and connected path legs will also be removed." :
-                                    " Connected path legs will also be removed.") +
-                            " Unaffected path segments and other manual nodes will remain.",
-                    "Delete", () -> {
+
+            dialogs.showConfirmation(
+                    "Delete node",
+                    "Delete " + nodeToDelete.getName() + "?"
+                            + ("ROOM".equals(nodeToDelete.getNodeType())
+                            ? " Its room record and connected path legs will also be removed."
+                            : " Connected path legs will also be removed.")
+                            + " Unaffected path segments and other manual nodes will remain.",
+                    "Delete",
+                    () -> {
                         try {
-                            if (!walkPathRepository.deleteNodeAndConnectedPaths(currentFloorKey,
+                            if (!walkPathRepository.deleteNodeAndConnectedPaths(
+                                    currentFloorKey,
                                     nodeToDelete.getNodeId())) {
-                                dialogs.showError("Node delete failed", "The selected saved manual node was not found.");
+                                dialogs.showError(
+                                        "Node delete failed",
+                                        "The selected saved manual node was not found."
+                                );
                                 return;
                             }
+
                             existingNodes = nodeRepository.getNodes(currentFloorKey);
                             selectedNode = null;
                             pendingCoordinate = null;
+
                             nodeNameInput.setText("");
+
                             deleteButton.setEnabled(false);
                             saveButton.setEnabled(false);
+
                             coordinatePreview.setText("No position selected");
+
                             refreshMapMarkers();
                             updateNodeCount();
+
                         } catch (RuntimeException error) {
-                            dialogs.showError("Node delete failed", "No changes were kept. " + error.getMessage());
+                            dialogs.showError(
+                                    "Node delete failed",
+                                    "No changes were kept. " + error.getMessage()
+                            );
                         }
-                    });
+                    }
+            );
         });
 
+        // Proceed to walk-path authoring.
         activity.findViewById(R.id.next_step_button)
                 .setOnClickListener(v -> {
                     floorPlanView.setNodePlacementEnabled(false);
@@ -369,13 +419,16 @@ public final class NodeAuthoringScreen {
                 });
     }
 
-    private void refreshMapMarkers() {
+// =====================================
+// MAP DISPLAY
+// =====================================
 
+    // Refreshes saved nodes, the pending placement marker, selection highlights, and path overlays.
+    private void refreshMapMarkers() {
         List<Node> visibleNodes = new ArrayList<>(existingNodes);
 
         // Show the pending marker before the user saves it.
         if (pendingCoordinate != null) {
-
             Node pendingNode = new Node(
                     "__PENDING__",
                     pendingCoordinate,
@@ -387,10 +440,13 @@ public final class NodeAuthoringScreen {
         }
 
         floorPlanView.setNodes(visibleNodes);
+
         List<String> highlightedNodeIds = new ArrayList<>();
+
         if (selectedNode != null) {
             highlightedNodeIds.add(selectedNode.getNodeId());
         }
+
         floorPlanView.setHighlightedNodeIds(highlightedNodeIds);
 
         // Reload saved paths.
@@ -400,13 +456,10 @@ public final class NodeAuthoringScreen {
                 walkPathRepository.getPaths(currentFloorKey);
 
         for (WalkablePath savedPath : savedPaths) {
-
             List<Node> segment = new ArrayList<>();
 
             for (String nodeId : savedPath.getNodeIds()) {
-
                 for (Node node : existingNodes) {
-
                     if (node.getNodeId().equals(nodeId)) {
                         segment.add(node);
                         break;
@@ -422,8 +475,12 @@ public final class NodeAuthoringScreen {
         floorPlanView.setSavedPathSegments(savedPathSegments);
     }
 
-    private String getCurrentFloorKey() {
+// =====================================
+// FLOOR IDENTIFICATION
+// =====================================
 
+    // Resolves the selected floor's database key when the building and floor are valid.
+    private String getCurrentFloorKey() {
         Building building = state.getSelectedBuilding();
 
         if (building == null
@@ -435,6 +492,11 @@ public final class NodeAuthoringScreen {
         return state.getSelectedFloorId();
     }
 
+// =====================================
+// DISPLAY HELPERS
+// =====================================
+
+    // Updates the displayed count of saved nodes.
     private void updateNodeCount() {
         savedNodeCount.setText("Saved nodes: " + existingNodes.size());
     }

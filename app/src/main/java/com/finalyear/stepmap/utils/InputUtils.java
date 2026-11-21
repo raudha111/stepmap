@@ -1,10 +1,14 @@
 package com.finalyear.stepmap.utils;
 
 import android.content.Context;
+
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.text.InputFilter;
+
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
+
 import android.widget.EditText;
 
 import java.util.function.Consumer;
@@ -58,5 +62,28 @@ public final class InputUtils {
             public void afterTextChanged(Editable s) {
             }
         };
+    }
+
+    // Restricts an input field to alphabetic characters and spaces with a maximum length.
+    public static void setAlphabeticInputFilter(EditText input, int maxLength) {
+        input.setFilters(new InputFilter[]{
+                new InputFilter.LengthFilter(maxLength),
+                (source, start, end, dest, dstart, dend) -> {
+                    for (int i = start; i < end; i++) {
+                        if (!Character.isLetter(source.charAt(i))
+                                && !Character.isWhitespace(source.charAt(i))) {
+                            return "";
+                        }
+                    }
+                    return null;
+                }
+        });
+    }
+
+    // Restricts an input field to a maximum number of characters.
+    public static void setMaxLength(EditText input, int maxLength) {
+        input.setFilters(new InputFilter[]{
+                new InputFilter.LengthFilter(maxLength)
+        });
     }
 }

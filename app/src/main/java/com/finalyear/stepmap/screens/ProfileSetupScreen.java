@@ -21,7 +21,12 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+// Handles the multi-step profile setup process and saves the completed pedestrian profile.
 public class ProfileSetupScreen {
+
+    // =====================================
+    // FIELDS
+    // =====================================
 
     private final Activity activity;
     private final AppState appState;
@@ -30,14 +35,19 @@ public class ProfileSetupScreen {
     private final ScreenHost host;
     private final DialogManager dialogs;
 
+    // =====================================
+    // CONSTRUCTOR
+    // =====================================
+
+    // Initializes the screen with its required dependencies.
     public ProfileSetupScreen(
             Activity activity,
             AppState appState,
             ProfileRepository profileRepository,
             ScreenNavigator screenNavigator,
             DialogManager dialogs,
-            ScreenHost host) {
-
+            ScreenHost host
+    ) {
         this.activity = activity;
         this.appState = appState;
         this.profileRepository = profileRepository;
@@ -46,6 +56,11 @@ public class ProfileSetupScreen {
         this.host = host;
     }
 
+    // =====================================
+    // PROFILE SETUP
+    // =====================================
+
+    // Displays the current setup step, restores draft values, and binds navigation controls.
     public void bindProfileSetup() {
         TextView title = activity.findViewById(R.id.setup_title);
         TextView subtitle = activity.findViewById(R.id.setup_subtitle);
@@ -72,6 +87,10 @@ public class ProfileSetupScreen {
 
         previous.setVisibility(step == 0 ? View.INVISIBLE : View.VISIBLE);
 
+        // =====================================
+        // STEP CONTENT
+        // =====================================
+
         if (step == 0) {
             title.setText("What should we call you?");
             subtitle.setText("Set up your profile to continue. No account is needed.");
@@ -87,7 +106,9 @@ public class ProfileSetupScreen {
                     .setText(appState.getSetupAge());
 
             ProfileInputUtils.setGenderSelection(
-                    activity.findViewById(R.id.setup_gender_group), appState.getSetupGender());
+                    activity.findViewById(R.id.setup_gender_group),
+                    appState.getSetupGender()
+            );
 
         } else {
             title.setText("Your height");
@@ -98,6 +119,10 @@ public class ProfileSetupScreen {
         }
 
         next.setText(step == 2 ? "Finish setup" : "Continue");
+
+        // =====================================
+        // KEYBOARD ACTION
+        // =====================================
 
         EditText activeInput = step == 0
                 ? activity.findViewById(R.id.setup_name)
@@ -117,29 +142,42 @@ public class ProfileSetupScreen {
             return false;
         });
 
+        // =====================================
+        // PREVIOUS BUTTON
+        // =====================================
+
         previous.setOnClickListener(v -> {
             captureFields();
 
             appState.setSetupStep(
-                    Math.max(0, appState.getSetupStep() - 1));
+                    Math.max(0, appState.getSetupStep() - 1)
+            );
 
             host.showScreen(Screen.PROFILE_SETUP, false);
         });
+
+        // =====================================
+        // NEXT BUTTON
+        // =====================================
 
         next.setOnClickListener(v -> {
             if (!captureAndValidateSetupStep()) return;
 
             if (appState.getSetupStep() < 2) {
                 appState.setSetupStep(appState.getSetupStep() + 1);
-
                 host.showScreen(Screen.PROFILE_SETUP, false);
 
             } else {
-                if (!profileRepository.saveSetupProfile(appState.getSetupName(),
-                        appState.getSetupGender(), appState.getSetupAge(),
-                        appState.getSetupHeight())) {
-                    dialogs.showError("Profile not saved",
-                            "Your profile could not be saved. Check the details and try again.");
+                if (!profileRepository.saveSetupProfile(
+                        appState.getSetupName(),
+                        appState.getSetupGender(),
+                        appState.getSetupAge(),
+                        appState.getSetupHeight()
+                )) {
+                    dialogs.showError(
+                            "Profile not saved",
+                            "Your profile could not be saved. Check the details and try again."
+                    );
                     return;
                 }
 
@@ -150,13 +188,17 @@ public class ProfileSetupScreen {
         });
     }
 
+    // =====================================
+    // FIELD CAPTURE
+    // =====================================
+
+    // Saves the currently visible setup fields into the temporary AppState draft.
     public void captureFields() {
         if (appState.getSetupStep() == 0) {
-            TextInputEditText name = activity.findViewById(R.id.setup_name);
+            TextInputEditText nameInput = activity.findViewById(R.id.setup_name);
 
-            if (name != null) {
-                appState.setSetupName(InputUtils.value(name));
-            }
+            nameInput.setText(appState.getSetupName());
+            InputUtils.setAlphabeticInputFilter(nameInput, 50);
 
         } else if (appState.getSetupStep() == 1) {
             TextInputEditText age = activity.findViewById(R.id.setup_age);
@@ -168,7 +210,9 @@ public class ProfileSetupScreen {
             RadioGroup gender = activity.findViewById(R.id.setup_gender_group);
 
             if (gender != null && gender.getCheckedRadioButtonId() != -1) {
-                appState.setSetupGender(ProfileInputUtils.getSelectedGender(gender));
+                appState.setSetupGender(
+                        ProfileInputUtils.getSelectedGender(gender)
+                );
             }
 
         } else {
@@ -180,6 +224,11 @@ public class ProfileSetupScreen {
         }
     }
 
+    // =====================================
+    // VALIDATION
+    // =====================================
+
+    // Captures the current fields and validates the active setup step before proceeding.
     private boolean captureAndValidateSetupStep() {
         captureFields();
 
@@ -194,7 +243,10 @@ public class ProfileSetupScreen {
 
         if (appState.getSetupStep() == 1) {
             if (appState.getSetupGender().isEmpty()) {
-                dialogs.showError("Select a gender", "Choose an option to continue.");
+                dialogs.showError(
+                        "Select a gender",
+                        "Choose an option to continue."
+                );
                 return false;
             }
 
@@ -218,11 +270,19 @@ public class ProfileSetupScreen {
         return true;
     }
 
+    // =====================================
+    // BACK NAVIGATION
+    // =====================================
+
+    // Moves to the previous setup step or returns false when already at the first step.
     public boolean handleBack() {
         if (appState.getSetupStep() <= 0) return false;
+
         captureFields();
+
         appState.setSetupStep(appState.getSetupStep() - 1);
         host.showScreen(Screen.PROFILE_SETUP, false);
+
         return true;
     }
 }

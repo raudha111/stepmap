@@ -26,14 +26,11 @@ import com.google.android.material.textfield.TextInputEditText;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Handles floor display, user-position selection, destination searching, and navigation preview.
- */
-
+/** Coordinates floor search, visual position selection, and navigation handoff. */
 public final class SearchScreen {
 
     // =====================================
-    // Fields
+    // FIELDS
     // =====================================
 
     private final Activity activity;
@@ -47,9 +44,10 @@ public final class SearchScreen {
     private FloorPlanView floorPlanView;
 
     // =====================================
-    // Constructor
+    // CONSTRUCTORS
     // =====================================
 
+    // Creates the screen controller with its UI, state, data, and navigation dependencies.
     public SearchScreen(
             Activity activity,
             AppState state,
@@ -69,10 +67,10 @@ public final class SearchScreen {
     }
 
     // =====================================
-    // Screen Setup
+    // PUBLIC METHODS
     // =====================================
 
-    // Binds views, restores screen state, and configures listeners.
+    // Binds screen views, restores state, and configures user interactions.
     public void bind() {
         activity.findViewById(R.id.back_button)
                 .setOnClickListener(v -> host.navigateBack());
@@ -106,9 +104,7 @@ public final class SearchScreen {
                     "Floor plan not available · No verified plan asset is included"
             );
         } else {
-            mapStatus.setText(
-                    "Demo floor · Navigation unavailable"
-            );
+            mapStatus.setText("Demo floor · Navigation unavailable");
         }
 
         mapStatus.setVisibility(View.GONE);
@@ -122,11 +118,9 @@ public final class SearchScreen {
         if (savedUserPosition != null
                 && currentFloorKey != null
                 && currentFloorKey.equals(savedUserPosition.getFloorId())) {
-
             floorPlanView.setUserPosition(savedUserPosition);
             startNodeState.setText("Your position has been selected.");
             selectPosition.setText("Change your position");
-
         } else {
             state.clearUserPosition();
             floorPlanView.setUserPosition(null);
@@ -299,7 +293,7 @@ public final class SearchScreen {
     }
 
     // =====================================
-    // Floor Data
+    // PRIVATE HELPERS
     // =====================================
 
     // Loads saved nodes and walking paths for the selected floor.
