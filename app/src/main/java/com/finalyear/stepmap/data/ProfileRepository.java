@@ -9,6 +9,7 @@ import android.util.Log;
 
 import com.finalyear.stepmap.database.DatabaseHelper;
 import com.finalyear.stepmap.model.Pedestrian;
+import com.finalyear.stepmap.pdr.PDRMovement;
 import com.finalyear.stepmap.utils.ValidationUtils;
 
 import java.util.UUID;
@@ -22,7 +23,10 @@ public final class ProfileRepository {
 
     public static final String PREFS = "stepmap_profile";
     private static final String TAG = "ProfileRepository";
+    private static final String STRIDE_TAG = "PDR_STRIDE";
     private static final String TABLE = "TB_PEDESTRIAN";
+    private static final String PREF_STEP_LENGTH_METRES = "step_length_metres";
+    private static final String PREF_STEP_LENGTH_PED_ID = "step_length_ped_id";
 
     // =====================================
     // FIELDS
@@ -78,13 +82,82 @@ public final class ProfileRepository {
         return preferences.getBoolean("dark_mode", false);
     }
 
+    // Saves the estimated step length for the specified persisted profile.
+    public void saveStepLengthMetres(String pedestrianId, double stepLengthMetres) {
+        if (pedestrianId == null || pedestrianId.trim().isEmpty()) {
+            Log.e(STRIDE_TAG, "Cannot save stride without a profile ID");
+            throw new IllegalArgumentException("A profile ID is required to save stride");
+        }
+        if (!Double.isFinite(stepLengthMetres) || stepLengthMetres <= 0.0) {
+            Log.e(STRIDE_TAG, "Cannot save invalid stride: " + stepLengthMetres);
+            throw new IllegalArgumentException("Step length must be finite and positive");
+        }
+
+        boolean saved = preferences.edit()
+                .putString(PREF_STEP_LENGTH_METRES, Double.toString(stepLengthMetres))
+                .putString(PREF_STEP_LENGTH_PED_ID, pedestrianId)
+                .commit();
+        if (!saved) {
+            Log.e(STRIDE_TAG, "SharedPreferences could not save the estimated stride");
+            throw new IllegalStateException("Estimated stride could not be persisted");
+        }
+        Log.d(STRIDE_TAG, "Stored stepLengthMetres=" + stepLengthMetres);
+    }
+
+    // Returns the stored stride for the supplied current profile without querying SQLite.
+    public double getStepLengthMetres(String pedestrianId) {
+        if (pedestrianId == null || pedestrianId.trim().isEmpty()) {
+            Log.e(STRIDE_TAG, "Cannot retrieve stride without a current profile ID");
+            throw new IllegalStateException("A current profile ID is required to retrieve stride");
+        }
+
+        String storedProfileId = preferences.getString(PREF_STEP_LENGTH_PED_ID, null);
+        if (!pedestrianId.equals(storedProfileId)) {
+            Log.e(STRIDE_TAG, "Stored stride is missing or belongs to another profile");
+            throw new IllegalStateException("No stride is stored for the current profile");
+        }
+
+        String storedStepLength = preferences.getString(PREF_STEP_LENGTH_METRES, null);
+        if (storedStepLength == null) {
+            Log.e(STRIDE_TAG, "Stored stride preference is missing");
+            throw new IllegalStateException("No stride is stored for the current profile");
+        }
+
+        final double stepLengthMetres;
+        try {
+            stepLengthMetres = Double.parseDouble(storedStepLength);
+        } catch (NumberFormatException error) {
+            Log.e(STRIDE_TAG, "Stored stride preference is not a number", error);
+            throw new IllegalStateException("Stored stride preference is invalid", error);
+        }
+        if (!Double.isFinite(stepLengthMetres) || stepLengthMetres <= 0.0) {
+            Log.e(STRIDE_TAG, "Stored stride preference is invalid: " + storedStepLength);
+            throw new IllegalStateException("Stored stride must be finite and positive");
+        }
+
+        Log.d(STRIDE_TAG, "Retrieved stepLengthMetres=" + stepLengthMetres);
+        return stepLengthMetres;
+    }
+
     // Creates the first profile or updates the existing sole profile.
     public boolean saveSetupProfile(String name, String gender, String age, String height) {
         if (!validProfile(name, gender, age, height)) {
+            Log.e(STRIDE_TAG, "Profile setup data is invalid; stride was not updated");
+            return false;
+        }
+
+        final double stepLengthMetres;
+        try {
+            stepLengthMetres = PDRMovement.estimateStepLengthMetres(
+                    Double.parseDouble(height)
+            );
+        } catch (RuntimeException error) {
+            Log.e(STRIDE_TAG, "Unable to estimate stride from setup profile height", error);
             return false;
         }
 
         SQLiteDatabase db;
+        String pedestrianId;
         try {
             db = getDatabase().getWritableDatabase();
             db.beginTransaction();
@@ -98,10 +171,13 @@ public final class ProfileRepository {
                             age,
                             height
                     );
+                    pedestrianId = created.getPedId();
                     ContentValues values = profileValues(created);
                     values.put("PED_ID", created.getPedId());
                     db.insertOrThrow(TABLE, null, values);
-                } else if (db.update(
+                } else {
+                    pedestrianId = existing.getPedId();
+                    if (db.update(
                         TABLE,
                         profileValues(pedestrian(
                                 existing.getPedId(),
@@ -112,14 +188,16 @@ public final class ProfileRepository {
                         )),
                         "PED_ID = ?",
                         new String[]{existing.getPedId()}
-                ) != 1) {
-                    return false;
+                    ) != 1) {
+                        return false;
+                    }
                 }
                 db.setTransactionSuccessful();
-                return true;
             } finally {
                 db.endTransaction();
             }
+            saveStepLengthMetres(pedestrianId, stepLengthMetres);
+            return true;
         } catch (RuntimeException error) {
             Log.e(TAG, "Unable to save setup profile", error);
             return false;
@@ -131,9 +209,14 @@ public final class ProfileRepository {
                                  String age, String height) {
         if (pedestrianId == null || pedestrianId.trim().isEmpty()
                 || !validProfile(name, gender, age, height)) {
+            Log.e(STRIDE_TAG, "Profile update data is invalid; stride was not updated");
             return false;
         }
+        final double stepLengthMetres;
         try {
+            stepLengthMetres = PDRMovement.estimateStepLengthMetres(
+                    Double.parseDouble(height)
+            );
             SQLiteDatabase db = getDatabase().getWritableDatabase();
             ContentValues values = profileValues(pedestrian(
                     pedestrianId,
@@ -142,12 +225,17 @@ public final class ProfileRepository {
                     age,
                     height
             ));
-            return db.update(
+            boolean updated = db.update(
                     TABLE,
                     values,
                     "PED_ID = ?",
                     new String[]{pedestrianId}
             ) == 1;
+            if (!updated) {
+                return false;
+            }
+            saveStepLengthMetres(pedestrianId, stepLengthMetres);
+            return true;
         } catch (RuntimeException error) {
             Log.e(TAG, "Unable to update profile", error);
             return false;
@@ -156,6 +244,7 @@ public final class ProfileRepository {
 
     // Deletes only the local pedestrian row.
     public boolean deleteProfile() {
+        String deletedPedestrianId;
         try {
             SQLiteDatabase db = getDatabase().getWritableDatabase();
             db.beginTransaction();
@@ -169,8 +258,8 @@ public final class ProfileRepository {
                         ) != 1) {
                     return false;
                 }
+                deletedPedestrianId = existing.getPedId();
                 db.setTransactionSuccessful();
-                return true;
             } finally {
                 db.endTransaction();
             }
@@ -178,6 +267,8 @@ public final class ProfileRepository {
             Log.e(TAG, "Unable to delete profile", error);
             return false;
         }
+        invalidateStepLength(deletedPedestrianId);
+        return true;
     }
 
     // Saves the dark-mode setting without changing profile data.
@@ -188,6 +279,19 @@ public final class ProfileRepository {
     // =====================================
     // PRIVATE HELPERS
     // =====================================
+
+    // Removes the stride associated with a profile after that profile is deleted.
+    private void invalidateStepLength(String pedestrianId) {
+        boolean removed = preferences.edit()
+                .remove(PREF_STEP_LENGTH_METRES)
+                .remove(PREF_STEP_LENGTH_PED_ID)
+                .commit();
+        if (!removed) {
+            Log.e(STRIDE_TAG, "Could not clear stride after deleting profile " + pedestrianId);
+            return;
+        }
+        Log.d(STRIDE_TAG, "Cleared stride after deleting profile " + pedestrianId);
+    }
 
     // Reads the only local profile row and rejects duplicate profile records.
     private Pedestrian readLocalProfile(SQLiteDatabase db) {

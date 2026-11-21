@@ -68,6 +68,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private TextView sensorDebugText;
     private boolean permissionRequestInFlight;
     private boolean permissionRequestedThisInstance;
+    private int lastProcessedStepCount;
 
     private HomeScreen homeScreen;
     private BuildingScreen buildingScreen;
@@ -91,7 +92,11 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         rawSensorReader = new RawSensorReader(this);
         nativeStepDetector = new NativeStepDetector(this);
         headingEstimator = new HeadingEstimator(this);
-        nativeStepDetector.setOnStepCountChangedListener(count -> updateSensorDebugDisplay());
+        lastProcessedStepCount = nativeStepDetector.getStepCount();
+        nativeStepDetector.setOnStepCountChangedListener(count -> {
+            handleStepCountChanged(count);
+            updateSensorDebugDisplay();
+        });
         headingEstimator.setOnHeadingChangedListener(
                 (degrees, direction) -> {
                     updateNavigationMarkerHeading(degrees);
@@ -138,6 +143,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 roomRepository, dialogManager, this);
         navigationScreen = new NavigationScreen(this, appState, nodeRepository, walkPathRepository,
                 roomRepository, dialogManager, this);
+        navigationScreen.setProfileRepository(profileRepository);
         profileScreen = new ProfileScreen(this, profileRepository, appState,
                 screenNavigator, dialogManager, this);
         profileDetailsScreen = new ProfileDetailsScreen(this, profileRepository, dialogManager, this);
@@ -285,6 +291,30 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         FloorPlanView navigationMap = findViewById(R.id.navigation_map);
         if (navigationMap != null) {
             navigationMap.setUserPositionHeadingDegrees(headingDegrees);
+        }
+    }
+
+    // Forwards each new step count once while Navigation is the active screen.
+    private void handleStepCountChanged(int stepCount) {
+        if (stepCount <= lastProcessedStepCount) {
+            if (stepCount < lastProcessedStepCount) {
+                android.util.Log.w("PDRMovement", "Step count decreased; synchronizing its baseline");
+                lastProcessedStepCount = stepCount;
+            }
+            return;
+        }
+
+        int newlyDetectedSteps = stepCount - lastProcessedStepCount;
+        lastProcessedStepCount = stepCount;
+        if (screenNavigator.getCurrentScreen() != Screen.NAVIGATION
+                || navigationScreen == null) {
+            return;
+        }
+
+        float headingDegrees = headingEstimator == null
+                ? Float.NaN : headingEstimator.getLatestHeadingDegrees();
+        for (int i = 0; i < newlyDetectedSteps; i++) {
+            navigationScreen.onDetectedStep(headingDegrees);
         }
     }
 

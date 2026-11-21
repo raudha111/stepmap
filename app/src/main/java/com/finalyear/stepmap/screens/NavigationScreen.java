@@ -1,6 +1,7 @@
 package com.finalyear.stepmap.screens;
 
 import android.app.Activity;
+import android.util.Log;
 import android.widget.TextView;
 
 import com.finalyear.stepmap.FloorPlanView;
@@ -8,6 +9,7 @@ import com.finalyear.stepmap.R;
 import com.finalyear.stepmap.algorithm.ProductionFloorGraph;
 import com.finalyear.stepmap.algorithm.ProductionGraphBuilder;
 import com.finalyear.stepmap.data.NodeRepository;
+import com.finalyear.stepmap.data.ProfileRepository;
 import com.finalyear.stepmap.data.RoomRepository;
 import com.finalyear.stepmap.data.WalkPathRepository;
 import com.finalyear.stepmap.dialogs.DialogManager;
@@ -15,7 +17,9 @@ import com.finalyear.stepmap.model.Building;
 import com.finalyear.stepmap.model.Floor;
 import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.model.Node;
+import com.finalyear.stepmap.model.Pedestrian;
 import com.finalyear.stepmap.model.Room;
+import com.finalyear.stepmap.pdr.PDRMovement;
 import com.finalyear.stepmap.state.AppState;
 
 import java.util.ArrayList;
@@ -24,6 +28,8 @@ import java.util.List;
 
 // Displays the selected floor and calculates one initial route when the screen opens.
 public final class NavigationScreen {
+
+    private static final String TAG = "PDRMovement";
 
     // =====================================
     // FIELDS
@@ -34,6 +40,7 @@ public final class NavigationScreen {
     private final NodeRepository nodeRepository;
     private final WalkPathRepository walkPathRepository;
     private final RoomRepository roomRepository;
+    private ProfileRepository profileRepository;
     private final DialogManager dialogs;
     private final ScreenHost host;
     private final ProductionGraphBuilder graphBuilder = new ProductionGraphBuilder();
@@ -41,6 +48,10 @@ public final class NavigationScreen {
     private Views views;
     private ProductionFloorGraph floorGraph;
     private List<Node> calculatedRouteNodes = Collections.emptyList();
+    private Node movementPosition;
+    private String movementFloorId;
+    private double pixelsPerStep;
+    private boolean movementReady;
 
     // =====================================
     // CONSTRUCTOR
@@ -64,6 +75,11 @@ public final class NavigationScreen {
         this.host = host;
     }
 
+    // Supplies the profile repository used to initialize stride for navigation movement.
+    public void setProfileRepository(ProfileRepository profileRepository) {
+        this.profileRepository = profileRepository;
+    }
+
     // =====================================
     // INITIALIZATION
     // =====================================
@@ -77,7 +93,51 @@ public final class NavigationScreen {
                 + "It is not a verified position or valid route start. No route is calculated.");
         bindFloorContext();
         bindListeners();
+        initializeMovement();
         calculateInitialRoute();
+    }
+
+    // Applies one detected step using the latest valid compass heading.
+    public void onDetectedStep(float headingDegrees) {
+        if (!movementReady || views == null) {
+            return;
+        }
+        if (Float.isNaN(headingDegrees) || Float.isInfinite(headingDegrees)) {
+            Log.w(TAG, "Step ignored because the current heading is invalid");
+            return;
+        }
+
+        Node currentPosition = state.getUserPosition();
+        if (currentPosition == null
+                || currentPosition != movementPosition
+                || currentPosition.getCoordinate() == null
+                || !movementFloorId.equals(currentPosition.getFloorId())) {
+            Log.e(TAG, "Step ignored because the active Navigation position is unavailable");
+            movementReady = false;
+            return;
+        }
+
+        MapCoordinate displacement = PDRMovement.calculateDisplacementPixels(
+                pixelsPerStep,
+                headingDegrees
+        );
+        double nextX = currentPosition.getCoordinate().getXCoord() + displacement.getXCoord();
+        double nextY = currentPosition.getCoordinate().getYCoord() + displacement.getYCoord();
+        if (!isFinite(nextX) || !isFinite(nextY)) {
+            Log.e(TAG, "Step ignored because the accumulated map coordinate is invalid");
+            return;
+        }
+
+        Node updatedPosition = new Node(
+                currentPosition.getNodeId(),
+                currentPosition.getName(),
+                new MapCoordinate(nextX, nextY),
+                currentPosition.getNodeType(),
+                currentPosition.getFloorId()
+        );
+        state.setUserPosition(updatedPosition);
+        movementPosition = updatedPosition;
+        views.map.setUserPosition(updatedPosition);
     }
 
     // =====================================
@@ -113,6 +173,59 @@ public final class NavigationScreen {
         views.map.setUserPosition(null);
         floorGraph = null;
         calculatedRouteNodes = Collections.emptyList();
+    }
+
+    // Loads the profile stride and floor scale once for the active movement session.
+    private void initializeMovement() {
+        if (profileRepository == null) {
+            Log.e(TAG, "Movement unavailable: profile repository is not initialized");
+            return;
+        }
+        Node selectedPosition = state.getUserPosition();
+        Floor floor = state.getSelectedFloorRecord();
+        String floorId = state.getSelectedFloorId();
+        if (movementReady
+                && selectedPosition == movementPosition
+                && floorId != null
+                && floorId.equals(movementFloorId)) {
+            return;
+        }
+
+        movementReady = false;
+        movementPosition = null;
+        if (selectedPosition == null
+                || selectedPosition.getCoordinate() == null
+                || floor == null
+                || floorId == null
+                || !floorId.equals(floor.getFloorId())
+                || !floorId.equals(selectedPosition.getFloorId())
+                || !"USER_POSITION".equals(selectedPosition.getNodeType())
+                || !isFinite(selectedPosition.getCoordinate().getXCoord())
+                || !isFinite(selectedPosition.getCoordinate().getYCoord())) {
+            Log.e(TAG, "Movement unavailable: a valid starting position and selected floor are required");
+            return;
+        }
+
+        Pedestrian profile = profileRepository.getLocalProfile();
+        if (profile == null) {
+            Log.e(TAG, "Movement unavailable: no local pedestrian profile exists");
+            return;
+        }
+
+        final double storedStepLength;
+        try {
+            storedStepLength = profileRepository.getStepLengthMetres(profile.getPedId());
+            pixelsPerStep = PDRMovement.calculatePixelsPerStep(storedStepLength, floor);
+        } catch (IllegalArgumentException | IllegalStateException error) {
+            Log.e(TAG, "Movement unavailable: stride or floor calibration is invalid", error);
+            return;
+        }
+
+        movementPosition = selectedPosition;
+        movementFloorId = floorId;
+        movementReady = true;
+        Log.i(TAG, "Movement initialized for floor " + floorId
+                + " with pixelsPerStep=" + pixelsPerStep);
     }
 
     // =====================================
@@ -246,8 +359,8 @@ public final class NavigationScreen {
             return;
         }
 
-        views.status.setText("Calculated route displayed. The blue directional marker remains at the "
-                + "user-supplied coordinate; routing starts at the nearest graph node.");
+        views.status.setText("Calculated route displayed. The blue marker shows estimated position; "
+                + "routing starts at the nearest graph node.");
     }
 
     // =====================================

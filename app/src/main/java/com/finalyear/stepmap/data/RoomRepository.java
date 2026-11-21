@@ -94,6 +94,69 @@ public final class RoomRepository {
         }
     }
 
+    // Creates a room record for an existing ROOM node within the caller's transaction.
+    Room createRoomForExistingNode(
+            SQLiteDatabase db,
+            String floorId,
+            String nodeId
+    ) {
+        if (db == null || floorId == null || nodeId == null) {
+            return null;
+        }
+
+        // Verify that the existing node belongs to this floor and is a ROOM.
+        Cursor cursor = db.query(
+                "TB_NODE",
+                new String[]{"NODE_ID"},
+                "NODE_ID = ? AND FK_FLOOR_ID = ? AND NODE_TYPE = ?",
+                new String[]{nodeId, floorId, "ROOM"},
+                null,
+                null,
+                null
+        );
+
+        boolean validNode = cursor.moveToFirst();
+        cursor.close();
+
+        if (!validNode) {
+            return null;
+        }
+
+        // Prevent a second room record from being attached to the same node.
+        Cursor roomCursor = db.query(
+                "TB_ROOM",
+                new String[]{"ROOM_ID"},
+                "FK_NODE_ID = ?",
+                new String[]{nodeId},
+                null,
+                null,
+                null
+        );
+
+        boolean roomAlreadyExists = roomCursor.moveToFirst();
+        roomCursor.close();
+
+        if (roomAlreadyExists) {
+            return null;
+        }
+
+        String roomId = nextRoomId(db);
+
+        ContentValues values = new ContentValues();
+        values.put("ROOM_ID", roomId);
+        values.putNull("ROOM_PIN");
+        values.put("FK_FLOOR_ID", floorId);
+        values.put("FK_NODE_ID", nodeId);
+
+        long result = db.insert("TB_ROOM", null, values);
+
+        if (result == -1) {
+            return null;
+        }
+
+        return new Room(roomId, null, floorId, nodeId);
+    }
+
     // Returns the valid rooms belonging to the requested floor.
     public List<Room> getRoomsForFloor(String floorId) {
         List<Room> rooms = new ArrayList<>();
@@ -191,6 +254,143 @@ public final class RoomRepository {
             }
             db.setTransactionSuccessful();
             return true;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    // Removes a room record for an existing node within the caller's transaction.
+    boolean removeRoomForNode(SQLiteDatabase db, String nodeId) {
+        if (db == null || nodeId == null) {
+            return false;
+        }
+
+        // Find the room record associated with this node.
+        Cursor cursor = db.query(
+                "TB_ROOM",
+                new String[]{"ROOM_ID"},
+                "FK_NODE_ID = ?",
+                new String[]{nodeId},
+                null,
+                null,
+                null
+        );
+
+        if (!cursor.moveToFirst()) {
+            cursor.close();
+            return false;
+        }
+
+        String roomId = cursor.getString(
+                cursor.getColumnIndexOrThrow("ROOM_ID")
+        );
+
+        cursor.close();
+
+        // Preserve room records referenced by existing tracking records.
+        Cursor trackCursor = db.query(
+                "TB_TRACK",
+                new String[]{"FK_TRACK_ROOM_ID"},
+                "FK_TRACK_ROOM_ID = ?",
+                new String[]{roomId},
+                null,
+                null,
+                null
+        );
+
+        boolean hasTrackHistory = trackCursor.moveToFirst();
+        trackCursor.close();
+
+        if (hasTrackHistory) {
+            return false;
+        }
+
+        // Delete only the room record. The node itself remains untouched.
+        int rows = db.delete(
+                "TB_ROOM",
+                "ROOM_ID = ? AND FK_NODE_ID = ?",
+                new String[]{roomId, nodeId}
+        );
+
+        return rows == 1;
+    }
+
+    // Updates a node and synchronizes its room record within one transaction.
+    public boolean updateNodeWithRoomTransition(
+            String floorId,
+            Node updatedNode
+    ) {
+        if (floorId == null || updatedNode == null) {
+            return false;
+        }
+
+        SQLiteDatabase db = databaseHelper.getWritableDatabase();
+
+        db.beginTransaction();
+
+        try {
+            // Retrieve the node's current type from the database.
+            Cursor cursor = db.query(
+                    "TB_NODE",
+                    new String[]{"NODE_TYPE"},
+                    "NODE_ID = ? AND FK_FLOOR_ID = ? AND IS_AUTO_GENERATED = 0",
+                    new String[]{updatedNode.getNodeId(), floorId},
+                    null,
+                    null,
+                    null
+            );
+
+            if (!cursor.moveToFirst()) {
+                cursor.close();
+                return false;
+            }
+
+            String currentType = cursor.getString(
+                    cursor.getColumnIndexOrThrow("NODE_TYPE")
+            );
+
+            cursor.close();
+
+            String updatedType = updatedNode.getNodeType();
+
+            // Handle conversion from a non-room node to a room.
+            if (!"ROOM".equals(currentType) && "ROOM".equals(updatedType)) {
+
+                if (!nodeRepository.updateNodeInTransaction(db, floorId, updatedNode)) {
+                    return false;
+                }
+
+                if (createRoomForExistingNode(
+                        db,
+                        floorId,
+                        updatedNode.getNodeId()
+                ) == null) {
+                    return false;
+                }
+            }
+
+            // Handle conversion from a room to a non-room node.
+            else if ("ROOM".equals(currentType) && !"ROOM".equals(updatedType)) {
+
+                if (!removeRoomForNode(db, updatedNode.getNodeId())) {
+                    return false;
+                }
+
+                if (!nodeRepository.updateNodeInTransaction(db, floorId, updatedNode)) {
+                    return false;
+                }
+            }
+
+            // Handle edits that do not change the node's room status.
+            else {
+                if (!nodeRepository.updateNodeInTransaction(db, floorId, updatedNode)) {
+                    return false;
+                }
+            }
+
+            db.setTransactionSuccessful();
+            return true;
+
         } finally {
             db.endTransaction();
         }
