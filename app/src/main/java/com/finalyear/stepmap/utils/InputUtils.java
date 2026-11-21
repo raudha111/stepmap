@@ -6,22 +6,57 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+
 import java.util.function.Consumer;
 
+/** Provides shared helpers for reading text fields and handling keyboard input. */
 public final class InputUtils {
-    private InputUtils() { }
+
+    // =====================================
+    // CONSTRUCTORS
+    // =====================================
+
+    // Prevents instances of this utility class.
+    private InputUtils() {
+    }
+
+    // =====================================
+    // PUBLIC METHODS
+    // =====================================
+
+    // Returns the trimmed text value of an input field.
     public static String value(EditText field) {
         return field.getText() == null ? "" : field.getText().toString().trim();
     }
+
+    // Hides the keyboard associated with the provided view.
     public static void hideKeyboard(Context context, View view) {
-        InputMethodManager manager = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (manager != null) manager.hideSoftInputFromWindow(view.getWindowToken(), 0);
+        InputMethodManager manager = (InputMethodManager) context.getSystemService(
+                Context.INPUT_METHOD_SERVICE
+        );
+        if (manager != null) {
+            manager.hideSoftInputFromWindow(view.getWindowToken(), 0);
+        }
     }
+
+    // Creates a text watcher that forwards text changes to the supplied action.
     public static TextWatcher simpleWatcher(Consumer<CharSequence> action) {
         return new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { action.accept(s); }
-            @Override public void afterTextChanged(Editable s) { }
+            // Leaves pre-change text handling unused.
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            // Forwards the updated text to the supplied action.
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                action.accept(s);
+            }
+
+            // Leaves post-edit text handling unused.
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
         };
     }
 }

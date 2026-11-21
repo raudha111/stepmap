@@ -5,16 +5,35 @@ import com.finalyear.stepmap.model.MapCoordinate;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Generates map coordinates between endpoints at the configured path spacing. */
 public class IntermediateNodeGenerator {
+
+    // =====================================
+    // CLASS CONSTANTS
+    // =====================================
 
     private static final double NODE_SPACING_METRES = 5.0;
 
+    // =====================================
+    // FIELDS
+    // =====================================
+
     private final double metresPerPixel;
 
+    // =====================================
+    // CONSTRUCTORS
+    // =====================================
+
+    // Creates a generator using the floor's metres-per-pixel scale.
     public IntermediateNodeGenerator(double metresPerPixel) {
         this.metresPerPixel = metresPerPixel;
     }
 
+    // =====================================
+    // PUBLIC METHODS
+    // =====================================
+
+    // Returns intermediate coordinates between the supplied endpoints.
     public List<MapCoordinate> generate(
             MapCoordinate start,
             MapCoordinate end

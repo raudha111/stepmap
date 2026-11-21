@@ -5,15 +5,29 @@ import android.graphics.PointF;
 import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.model.MapMetadata;
 
+/** Converts positions between original floor-plan and decoded bitmap coordinates. */
 public class MapCoordinateTransformer {
+
+    // =====================================
+    // FIELDS
+    // =====================================
 
     private final MapMetadata metadata;
 
+    // =====================================
+    // CONSTRUCTORS
+    // =====================================
+
+    // Creates a transformer using the floor-plan image metadata.
     public MapCoordinateTransformer(MapMetadata metadata) {
         this.metadata = metadata;
     }
 
-    // Convert original PNG coordinates to decoded bitmap coordinates.
+    // =====================================
+    // PUBLIC METHODS
+    // =====================================
+
+    // Converts original image coordinates to decoded bitmap coordinates.
     public PointF originalToBitmap(
             double originalX,
             double originalY,
@@ -31,7 +45,7 @@ public class MapCoordinateTransformer {
         return new PointF(bitmapX, bitmapY);
     }
 
-    // Convert decoded bitmap coordinates back to original PNG coordinates.
+    // Converts decoded bitmap coordinates to original image coordinates.
     public PointF bitmapToOriginal(
             float bitmapX,
             float bitmapY,
@@ -49,7 +63,7 @@ public class MapCoordinateTransformer {
         return new PointF(originalX, originalY);
     }
 
-    // Convert decoded bitmap coordinates to original PNG coordinates.
+    // Converts decoded bitmap coordinates to an original-image coordinate object.
     public MapCoordinate bitmapToOriginalCoordinate(
             float bitmapX,
             float bitmapY,
