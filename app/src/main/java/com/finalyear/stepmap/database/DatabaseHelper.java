@@ -15,7 +15,7 @@ import java.util.Set;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "stepmap.db";
-    private static final int DATABASE_VERSION = 4;
+    private static final int DATABASE_VERSION = 5;
 
     public DatabaseHelper(Context context) {
         this(context, DATABASE_NAME);
@@ -278,7 +278,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         floor.putNull("FLOOR_PIN");
         floor.put("FLOOR_MAP_WIDTH_PX", 6069);
         floor.put("FLOOR_MAP_HEIGHT_PX", 4233);
-        floor.put("FLOOR_METRES_PER_PIXEL", 0.054834);
+        floor.put("FLOOR_METRES_PER_PIXEL", 0.050525);
         floor.put("FK_BUILD_ID", "build001");
         floor.put("FK_ADMIN_ID", "adm001");
 
@@ -306,6 +306,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
         if (oldVersion < 4) {
             migrateRoomNodeRelationship(db);
+        }
+        if (oldVersion < 5) {
+            ContentValues floorScale = new ContentValues();
+            floorScale.put("FLOOR_METRES_PER_PIXEL", 0.050525);
+            db.update("TB_FLOOR", floorScale, "FLOOR_ID = ?",
+                    new String[]{"floor001"});
         }
     }
 
