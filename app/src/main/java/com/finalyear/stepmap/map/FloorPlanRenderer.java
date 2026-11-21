@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PointF;
 import android.util.Log;
 
@@ -36,6 +37,9 @@ public class FloorPlanRenderer {
     private final Paint previewLinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint previewMarkerFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint previewMarkerOutlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint directionalMarkerFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint directionalMarkerOutlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint directionalMarkerCenterPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private final float density;
     private final Context context;
@@ -92,6 +96,14 @@ public class FloorPlanRenderer {
         previewMarkerOutlinePaint.setColor(Color.WHITE);
         previewMarkerOutlinePaint.setStyle(Paint.Style.STROKE);
         previewMarkerOutlinePaint.setStrokeWidth(2f * density);
+
+        directionalMarkerFillPaint.setColor(Color.rgb(66, 133, 244));
+        directionalMarkerFillPaint.setStyle(Paint.Style.FILL);
+        directionalMarkerOutlinePaint.setColor(Color.WHITE);
+        directionalMarkerOutlinePaint.setStyle(Paint.Style.STROKE);
+        directionalMarkerOutlinePaint.setStrokeWidth(2f * density);
+        directionalMarkerCenterPaint.setColor(Color.WHITE);
+        directionalMarkerCenterPaint.setStyle(Paint.Style.FILL);
 
     }
 
@@ -217,7 +229,9 @@ public class FloorPlanRenderer {
             List<Node> calculatedRoute,
             Node userPosition,
             Set<String> highlightedNodeIds,
-            String searchResultNodeId
+            String searchResultNodeId,
+            boolean directionalUserPositionMarkerEnabled,
+            float userPositionHeadingDegrees
     ) {
         if (floorPlan == null) {
             return;
@@ -263,7 +277,12 @@ public class FloorPlanRenderer {
                 searchResultNodeId,
                 imageMatrix
         );
-        drawUserPositionMarker(canvas, userPosition, imageMatrix);
+        if (directionalUserPositionMarkerEnabled) {
+            drawDirectionalUserPositionMarker(
+                    canvas, userPosition, imageMatrix, userPositionHeadingDegrees);
+        } else {
+            drawUserPositionMarker(canvas, userPosition, imageMatrix);
+        }
 
         canvas.restore();
     }
@@ -525,5 +544,44 @@ public class FloorPlanRenderer {
                 10f * density,
                 nodeFillPaint
         );
+    }
+
+    private void drawDirectionalUserPositionMarker(
+            Canvas canvas,
+            Node userPosition,
+            Matrix imageMatrix,
+            float headingDegrees
+    ) {
+        if (userPosition == null || userPosition.getCoordinate() == null
+                || Float.isNaN(headingDegrees) || Float.isInfinite(headingDegrees)) {
+            return;
+        }
+
+        PointF point = getBitmapPosition(userPosition.getCoordinate());
+        if (point == null) return;
+
+        float[] screen = {point.x, point.y};
+        imageMatrix.mapPoints(screen);
+        float tipY = -19f * density;
+        float baseY = 11f * density;
+        Path marker = new Path();
+        marker.moveTo(0f, tipY);
+        marker.cubicTo(-2f * density, -12f * density,
+                -12f * density, -3f * density, -10f * density, 5f * density);
+        marker.cubicTo(-9f * density, 14f * density,
+                -4f * density, 19f * density, 0f, 19f * density);
+        marker.cubicTo(4f * density, 19f * density,
+                9f * density, 14f * density, 10f * density, 5f * density);
+        marker.cubicTo(12f * density, -3f * density,
+                2f * density, -12f * density, 0f, tipY);
+        marker.close();
+
+        canvas.save();
+        canvas.translate(screen[0], screen[1]);
+        canvas.rotate(headingDegrees);
+        canvas.drawPath(marker, directionalMarkerFillPaint);
+        canvas.drawPath(marker, directionalMarkerOutlinePaint);
+        canvas.drawCircle(0f, 5f * density, 2.5f * density, directionalMarkerCenterPaint);
+        canvas.restore();
     }
 }

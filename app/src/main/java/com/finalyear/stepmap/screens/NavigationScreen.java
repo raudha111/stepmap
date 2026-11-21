@@ -54,6 +54,8 @@ public final class NavigationScreen {
         views = bindViews();
         clearMapOverlays();
         views.destination.setText("Destination not selected");
+        views.status.setText("Blue directional marker: visual user-position placeholder only. "
+                + "It is not a verified position or valid route start. No route is calculated.");
         bindFloorContext();
         bindListeners();
         calculateInitialRoute();
@@ -69,6 +71,8 @@ public final class NavigationScreen {
     }
 
     private void clearMapOverlays() {
+        views.map.setDirectionalUserPositionMarkerEnabled(true);
+        views.map.setUserPositionHeadingDegrees(Float.NaN);
         views.map.setNodePlacementEnabled(false);
         views.map.setUserPositionPlacementEnabled(false);
         views.map.setNodes(null);
@@ -167,7 +171,7 @@ public final class NavigationScreen {
             fail("The calculated route contains invalid floor data. No route is displayed.");
             return;
         }
-        views.status.setText("Calculated route displayed. The green marker remains at the " +
+        views.status.setText("Calculated route displayed. The blue directional marker remains at the " +
                 "user-supplied coordinate; routing starts at the nearest graph node.");
     }
 

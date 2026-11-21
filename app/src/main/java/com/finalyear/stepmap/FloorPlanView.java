@@ -37,6 +37,8 @@ public class FloorPlanView extends View {
 
     private String searchResultNodeId;
     private Node userPosition;
+    private boolean directionalUserPositionMarkerEnabled;
+    private float userPositionHeadingDegrees = Float.NaN;
 
     private OnNodePlacedListener nodePlacedListener;
     private OnNodeSelectedListener nodeSelectedListener;
@@ -109,6 +111,18 @@ public class FloorPlanView extends View {
 
     public void setUserPosition(Node userPosition) {
         this.userPosition = userPosition;
+        invalidate();
+    }
+
+    /** Uses a heading-aware marker in place of the default user-position dot. */
+    public void setDirectionalUserPositionMarkerEnabled(boolean enabled) {
+        directionalUserPositionMarkerEnabled = enabled;
+        invalidate();
+    }
+
+    /** Sets the heading for the directional user-position marker, or NaN to hide it. */
+    public void setUserPositionHeadingDegrees(float headingDegrees) {
+        userPositionHeadingDegrees = headingDegrees;
         invalidate();
     }
 
@@ -251,7 +265,9 @@ public class FloorPlanView extends View {
                 calculatedRoute,
                 userPosition,
                 highlightedNodeIds,
-                searchResultNodeId
+                searchResultNodeId,
+                directionalUserPositionMarkerEnabled,
+                userPositionHeadingDegrees
         );
     }
 

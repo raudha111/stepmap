@@ -93,7 +93,10 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         headingEstimator = new HeadingEstimator(this);
         nativeStepDetector.setOnStepCountChangedListener(count -> updateSensorDebugDisplay());
         headingEstimator.setOnHeadingChangedListener(
-                (degrees, direction) -> updateSensorDebugDisplay());
+                (degrees, direction) -> {
+                    updateNavigationMarkerHeading(degrees);
+                    updateSensorDebugDisplay();
+                });
 
         databaseHelper = new DatabaseHelper(this);
         DemoContentRepository demoContent = new DemoContentRepository();
@@ -160,50 +163,61 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         switch (screen) {
             case HOME:
                 setContentView(R.layout.activity_main);
+                installSensorDebugStrip();
                 homeScreen.bind();
                 break;
             case BUILDINGS:
                 setContentView(R.layout.activity_buildings);
+                installSensorDebugStrip();
                 buildingScreen.bind();
                 break;
             case FLOORS:
                 setContentView(R.layout.activity_floors);
+                installSensorDebugStrip();
                 floorScreen.bind();
                 break;
             case SEARCH:
                 setContentView(R.layout.activity_search);
+                installSensorDebugStrip();
                 applySelectedFloorMetadata(R.id.floorPlanView);
                 searchScreen.bind();
                 break;
             case NODE_AUTHORING:
                 setContentView(R.layout.activity_node_authoring);
+                installSensorDebugStrip();
                 applySelectedFloorMetadata(R.id.authoring_floor_plan);
                 nodeAuthoringScreen.bind();
                 break;
             case WALK_AUTHORING:
                 setContentView(R.layout.activity_walkpath_authoring);
+                installSensorDebugStrip();
                 applySelectedFloorMetadata(R.id.walkpath_floor_plan);
                 walkPathAuthoringScreen.bind();
                 break;
             case NAVIGATION:
                 setContentView(R.layout.activity_navigation);
+                installSensorDebugStrip();
                 applySelectedFloorMetadata(R.id.navigation_map);
                 navigationScreen.bind();
+                updateNavigationMarkerHeading(headingEstimator == null
+                        ? Float.NaN : headingEstimator.getLatestHeadingDegrees());
                 break;
             case PROFILE:
                 setContentView(R.layout.activity_profile);
+                installSensorDebugStrip();
                 profileScreen.bind();
                 break;
             case PROFILE_DETAILS:
                 setContentView(R.layout.activity_profile_details);
+                installSensorDebugStrip();
                 profileDetailsScreen.bindProfileDetails();
                 break;
             case PROFILE_SETUP:
                 setContentView(R.layout.activity_profile_setup);
+                installSensorDebugStrip();
                 profileSetupScreen.bindProfileSetup();
                 break;
         }
-        installSensorDebugStrip();
         applySystemInsets();
 
     }
@@ -258,6 +272,17 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                         headingEstimator.getLatestCardinalDirection(), headingDegrees);
         String value = "STEP: " + steps + " | HEADING: " + heading;
         if (!value.contentEquals(target.getText())) target.setText(value);
+    }
+
+    private void updateNavigationMarkerHeading(float headingDegrees) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            runOnUiThread(() -> updateNavigationMarkerHeading(headingDegrees));
+            return;
+        }
+        FloorPlanView navigationMap = findViewById(R.id.navigation_map);
+        if (navigationMap != null) {
+            navigationMap.setUserPositionHeadingDegrees(headingDegrees);
+        }
     }
 
     private int dp(int value) {
