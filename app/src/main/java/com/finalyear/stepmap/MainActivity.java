@@ -107,22 +107,24 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         walkPathRepository = new WalkPathRepository(databaseHelper, nodeRepository);
         roomRepository = new RoomRepository(databaseHelper, nodeRepository, walkPathRepository);
         dialogManager = new DialogManager(this);
+        profileRepository.setDatabaseHelper(databaseHelper);
 
-        if (savedInstanceState != null && savedInstanceState.containsKey("screen")) {
-            screenNavigator.restoreState(savedInstanceState);
-            appState.restoreInstanceState(savedInstanceState, buildingRepository, floorRepository);
-        } else if (!profileRepository.isProfileComplete()) {
+        boolean profileExists = profileRepository.isProfileComplete();
+        if (!profileExists) {
             profileRepository.loadSetupDraft(appState);
             screenNavigator.display(Screen.PROFILE_SETUP, false);
+        } else if (savedInstanceState != null && savedInstanceState.containsKey("screen")) {
+            screenNavigator.restoreState(savedInstanceState);
+            appState.restoreInstanceState(savedInstanceState, buildingRepository, floorRepository);
         }
 
         initializeScreens();
-        if (savedInstanceState != null && savedInstanceState.containsKey("screen")) {
-            showScreen(screenNavigator.getCurrentScreen(), false);
-        } else if (profileRepository.isProfileComplete()) {
-            showScreen(Screen.HOME, false);
-        } else {
+        if (!profileExists) {
             showScreen(Screen.PROFILE_SETUP, false);
+        } else if (savedInstanceState != null && savedInstanceState.containsKey("screen")) {
+            showScreen(screenNavigator.getCurrentScreen(), false);
+        } else {
+            showScreen(Screen.HOME, false);
         }
         //MapCoordinateTest.runTest();
     }
