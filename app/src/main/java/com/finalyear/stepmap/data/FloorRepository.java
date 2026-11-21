@@ -9,14 +9,11 @@ import com.finalyear.stepmap.model.Floor;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Reads floor identity and original-image calibration from TB_FLOOR.
- */
-
+/** Reads floor identity and original-image calibration from TB_FLOOR. */
 public final class FloorRepository {
 
     // =====================================
-    // Fields
+    // CLASS CONSTANTS
     // =====================================
 
     private static final String[] COLUMNS = {
@@ -31,18 +28,23 @@ public final class FloorRepository {
             "FK_ADMIN_ID"
     };
 
+    // =====================================
+    // FIELDS
+    // =====================================
+
     private final DatabaseHelper databaseHelper;
 
     // =====================================
-    // Constructor
+    // CONSTRUCTORS
     // =====================================
 
+    // Creates the repository with its database helper.
     public FloorRepository(DatabaseHelper databaseHelper) {
         this.databaseHelper = databaseHelper;
     }
 
     // =====================================
-    // Queries
+    // PUBLIC METHODS
     // =====================================
 
     // Retrieves all floors belonging to the specified building, ordered by floor number.
