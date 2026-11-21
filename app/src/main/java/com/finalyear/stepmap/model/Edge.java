@@ -1,13 +1,21 @@
 package com.finalyear.stepmap.model;
 
-// Model class for the individual edges for the Dijkstra's weight
-
+/** Represents a weighted connection between two graph nodes. */
 public class Edge {
+
+    // =====================================
+    // Fields
+    // =====================================
+
     public String edgeId;
     public double edgeWeight;
     public String edgeStart;
     public String edgeEnd;
     public String connectionId;
+
+    // =====================================
+    // Constructors
+    // =====================================
 
     public Edge(String edgeId, double edgeWeight, String edgeStart, String edgeEnd) {
         this(edgeId, null, edgeWeight, edgeStart, edgeEnd);
@@ -21,9 +29,27 @@ public class Edge {
         this.edgeEnd = edgeEnd;
     }
 
-    public String getEdgeId() { return edgeId; }
-    public String getConnectionId() { return connectionId; }
-    public double getEdgeWeight() { return edgeWeight; }
-    public String getEdgeStart() { return edgeStart; }
-    public String getEdgeEnd() { return edgeEnd; }
+    // =====================================
+    // Getters
+    // =====================================
+
+    public String getEdgeId() {
+        return edgeId;
+    }
+
+    public String getConnectionId() {
+        return connectionId;
+    }
+
+    public double getEdgeWeight() {
+        return edgeWeight;
+    }
+
+    public String getEdgeStart() {
+        return edgeStart;
+    }
+
+    public String getEdgeEnd() {
+        return edgeEnd;
+    }
 }

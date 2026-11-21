@@ -2,7 +2,13 @@ package com.finalyear.stepmap.model;
 
 import java.util.List;
 
+/** Stores building identity, access information, and floor choices. */
 public final class Building {
+
+    // =====================================
+    // Fields
+    // =====================================
+
     public final String buildId;
     public final String mapId;
     public final String adminId;
@@ -14,9 +20,22 @@ public final class Building {
     public final boolean demo;
     public final boolean restricted;
 
-    public Building(String buildId, String mapId, String adminId, String buildName,
-                    String buildCaption, String buildPin, Integer floorCount,
-                    List<String> floorNumbers, boolean demo, boolean restricted) {
+    // =====================================
+    // Constructors
+    // =====================================
+
+    public Building(
+            String buildId,
+            String mapId,
+            String adminId,
+            String buildName,
+            String buildCaption,
+            String buildPin,
+            Integer floorCount,
+            List<String> floorNumbers,
+            boolean demo,
+            boolean restricted
+    ) {
         this.buildId = buildId;
         this.mapId = mapId;
         this.adminId = adminId;
@@ -28,7 +47,11 @@ public final class Building {
         this.demo = demo;
         this.restricted = restricted;
     }
+
+    // =====================================
     // Getters
+    // =====================================
+
     public String getBuildId() {
         return buildId;
     }
