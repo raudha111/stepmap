@@ -135,8 +135,15 @@ public class ProfileSetupScreen {
                 host.showScreen(Screen.PROFILE_SETUP, false);
 
             } else {
-                profileRepository.saveSetupProfile(appState);
+                if (!profileRepository.saveSetupProfile(appState.getSetupName(),
+                        appState.getSetupGender(), appState.getSetupAge(),
+                        appState.getSetupHeight())) {
+                    dialogs.showError("Profile not saved",
+                            "Your profile could not be saved. Check the details and try again.");
+                    return;
+                }
 
+                appState.clearSetupDraft();
                 screenNavigator.clearBackStack();
                 host.showScreen(Screen.HOME, false);
             }

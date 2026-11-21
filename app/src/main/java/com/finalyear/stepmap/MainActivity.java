@@ -109,13 +109,13 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         dialogManager = new DialogManager(this);
         profileRepository.setDatabaseHelper(databaseHelper);
 
-        boolean profileExists = profileRepository.isProfileComplete();
-        if (!profileExists) {
-            profileRepository.loadSetupDraft(appState);
-            screenNavigator.display(Screen.PROFILE_SETUP, false);
-        } else if (savedInstanceState != null && savedInstanceState.containsKey("screen")) {
+        if (savedInstanceState != null && savedInstanceState.containsKey("screen")) {
             screenNavigator.restoreState(savedInstanceState);
             appState.restoreInstanceState(savedInstanceState, buildingRepository, floorRepository);
+        }
+        boolean profileExists = profileRepository.hasProfile();
+        if (!profileExists) {
+            screenNavigator.display(Screen.PROFILE_SETUP, false);
         }
 
         initializeScreens();
@@ -138,7 +138,8 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 roomRepository, dialogManager, this);
         navigationScreen = new NavigationScreen(this, appState, nodeRepository, walkPathRepository,
                 roomRepository, dialogManager, this);
-        profileScreen = new ProfileScreen(this, profileRepository, this);
+        profileScreen = new ProfileScreen(this, profileRepository, appState,
+                screenNavigator, dialogManager, this);
         profileDetailsScreen = new ProfileDetailsScreen(this, profileRepository, dialogManager, this);
         profileSetupScreen = new ProfileSetupScreen(this, appState, profileRepository,
                 screenNavigator, dialogManager, this);

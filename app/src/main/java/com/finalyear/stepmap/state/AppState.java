@@ -235,4 +235,12 @@ public class AppState {
     public void setSetupHeight(String setupHeight) {
         this.setupHeight = setupHeight;
     }
+
+    public void clearSetupDraft() {
+        setupStep = 0;
+        setupName = "";
+        setupGender = "";
+        setupAge = "";
+        setupHeight = "";
+    }
 }

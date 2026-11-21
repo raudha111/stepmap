@@ -1,132 +1,186 @@
 package com.finalyear.stepmap.data;
 
-//This handles the shared preferences
-
-import android.content.Context;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.util.Log;
 
 import com.finalyear.stepmap.database.DatabaseHelper;
 import com.finalyear.stepmap.model.Pedestrian;
-import com.finalyear.stepmap.state.AppState;
+import com.finalyear.stepmap.utils.ValidationUtils;
 
 import java.util.UUID;
 
+/** Reads and writes the single local pedestrian profile. */
 public final class ProfileRepository {
     public static final String PREFS = "stepmap_profile";
+    private static final String TAG = "ProfileRepository";
+    private static final String TABLE = "TB_PEDESTRIAN";
+
     private final SharedPreferences preferences;
     private DatabaseHelper databaseHelper;
 
     public ProfileRepository(Context context) {
         preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        removeLegacyProfilePreferences();
     }
 
     public void setDatabaseHelper(DatabaseHelper databaseHelper) {
         this.databaseHelper = databaseHelper;
     }
 
-    public boolean isProfileComplete() { return getLocalPedestrian() != null; }
-    public boolean isDarkModeEnabled() { return preferences.getBoolean("dark_mode", false); }
-
-    public String getFirstName() {
-        Pedestrian pedestrian = getLocalPedestrian();
-        return pedestrian == null ? preferences.getString("first_name", "") : pedestrian.pedName;
-    }
-    public String getGender() {
-        Pedestrian pedestrian = getLocalPedestrian();
-        return pedestrian == null ? preferences.getString("gender", "") : pedestrian.pedGender;
-    }
-    public String getAge() {
-        Pedestrian pedestrian = getLocalPedestrian();
-        return pedestrian == null ? preferences.getString("age", "")
-                : String.valueOf(pedestrian.pedAge);
-    }
-    public String getHeight() {
-        Pedestrian pedestrian = getLocalPedestrian();
-        return pedestrian == null ? preferences.getString("height", "")
-                : String.valueOf(pedestrian.pedHeightCm);
-    }
-    public String getGenderForSummary() {
-        String gender = getGender();
-        return gender.isEmpty() ? "Not provided" : gender;
-    }
-    public String getAgeForSummary() {
-        String age = getAge();
-        return age.isEmpty() ? "Not provided" : age;
-    }
-    public String getHeightForSummary() {
-        String height = getHeight();
-        return height.isEmpty() ? "Not provided" : height;
-    }
-
-    public void loadSetupDraft(AppState state) {
-        state.setSetupName(getFirstName());
-        state.setSetupGender(getGender());
-        state.setSetupAge(getAge());
-        state.setSetupHeight(getHeight());
-    }
-
-    public void saveSetupProfile(AppState state) {
-        persistPedestrian(state.getSetupName(), state.getSetupGender(),
-                state.getSetupAge(), state.getSetupHeight());
-        preferences.edit()
-                .putString("first_name", state.getSetupName())
-                .putString("gender", state.getSetupGender())
-                .putString("age", state.getSetupAge())
-                .putString("height", state.getSetupHeight())
-                .apply();
-    }
-
-    public void saveProfile(String name, String gender, String age, String height) {
-        persistPedestrian(name, gender, age, height);
-        preferences.edit().putString("first_name", name).putString("gender", gender)
-                .putString("age", age).putString("height", height).apply();
-    }
-
-    private Pedestrian getLocalPedestrian() {
-        if (databaseHelper == null) return null;
-        SQLiteDatabase db = databaseHelper.getReadableDatabase();
-        try (Cursor cursor = db.query("TB_PEDESTRIAN",
-                new String[]{"PED_ID", "PED_NAME", "PED_AGE", "PED_HEIGHT_CM", "PED_GENDER"},
-                null, null, null, null, "rowid", "1")) {
-            if (!cursor.moveToFirst()) return null;
-            return new Pedestrian(cursor.getString(0), cursor.getString(1),
-                    cursor.isNull(2) ? 0 : cursor.getInt(2),
-                    cursor.isNull(3) ? 0 : cursor.getDouble(3),
-                    cursor.getString(4), null);
+    /** Checks presence only; it does not choose a profile row. */
+    public boolean hasProfile() {
+        SQLiteDatabase db = getDatabase().getReadableDatabase();
+        try (Cursor cursor = db.query(TABLE, new String[]{"PED_ID"},
+                null, null, null, null, null, "1")) {
+            return cursor.moveToFirst();
         }
     }
 
-    private void persistPedestrian(String name, String gender, String age, String height) {
-        if (databaseHelper == null) {
-            throw new IllegalStateException("DatabaseHelper must be set before saving a profile");
+    /** Returns the sole local profile, null for an empty table, and fails if data violates that invariant. */
+    public Pedestrian getLocalProfile() {
+        SQLiteDatabase db = getDatabase().getReadableDatabase();
+        return readLocalProfile(db);
+    }
+
+    public boolean isDarkModeEnabled() {
+        return preferences.getBoolean("dark_mode", false);
+    }
+
+    /** Creates the first profile or updates the existing sole profile without inserting a duplicate. */
+    public boolean saveSetupProfile(String name, String gender, String age, String height) {
+        if (!validProfile(name, gender, age, height)) return false;
+
+        SQLiteDatabase db;
+        try {
+            db = getDatabase().getWritableDatabase();
+            db.beginTransaction();
+            try {
+                Pedestrian existing = readLocalProfile(db);
+                if (existing == null) {
+                    Pedestrian created = pedestrian(UUID.randomUUID().toString(),
+                            name, gender, age, height);
+                    ContentValues values = profileValues(created);
+                    values.put("PED_ID", created.getPedId());
+                    db.insertOrThrow(TABLE, null, values);
+                } else if (db.update(TABLE, profileValues(pedestrian(existing.getPedId(),
+                        name, gender, age, height)), "PED_ID = ?",
+                        new String[]{existing.getPedId()}) != 1) {
+                    return false;
+                }
+                db.setTransactionSuccessful();
+                return true;
+            } finally {
+                db.endTransaction();
+            }
+        } catch (RuntimeException error) {
+            Log.e(TAG, "Unable to save setup profile", error);
+            return false;
         }
-        int parsedAge = Integer.parseInt(age);
-        double parsedHeight = Double.parseDouble(height);
-        Pedestrian existing = getLocalPedestrian();
-        Pedestrian pedestrian = new Pedestrian(
-                existing == null ? UUID.randomUUID().toString() : existing.pedId,
-                name, parsedAge, parsedHeight, gender, null);
+    }
 
-        ContentValues values = new ContentValues();
-        values.put("PED_ID", pedestrian.pedId);
-        values.put("PED_NAME", pedestrian.pedName);
-        values.put("PED_AGE", pedestrian.pedAge);
-        values.put("PED_HEIGHT_CM", pedestrian.pedHeightCm);
-        values.put("PED_GENDER", pedestrian.pedGender);
+    /** Updates the supplied existing profile ID only; it never inserts a row. */
+    public boolean updateProfile(String pedestrianId, String name, String gender,
+                                 String age, String height) {
+        if (pedestrianId == null || pedestrianId.trim().isEmpty()
+                || !validProfile(name, gender, age, height)) return false;
+        try {
+            SQLiteDatabase db = getDatabase().getWritableDatabase();
+            ContentValues values = profileValues(pedestrian(pedestrianId,
+                    name, gender, age, height));
+            return db.update(TABLE, values, "PED_ID = ?", new String[]{pedestrianId}) == 1;
+        } catch (RuntimeException error) {
+            Log.e(TAG, "Unable to update profile", error);
+            return false;
+        }
+    }
 
-        SQLiteDatabase db = databaseHelper.getWritableDatabase();
-        if (existing == null) {
-            db.insertOrThrow("TB_PEDESTRIAN", null, values);
-        } else {
-            db.update("TB_PEDESTRIAN", values, "PED_ID = ?",
-                    new String[]{pedestrian.pedId});
+    /** Deletes only the local pedestrian row. Related records are never removed. */
+    public boolean deleteProfile() {
+        try {
+            SQLiteDatabase db = getDatabase().getWritableDatabase();
+            db.beginTransaction();
+            try {
+                Pedestrian existing = readLocalProfile(db);
+                if (existing == null
+                        || db.delete(TABLE, "PED_ID = ?",
+                        new String[]{existing.getPedId()}) != 1) {
+                    return false;
+                }
+                db.setTransactionSuccessful();
+                return true;
+            } finally {
+                db.endTransaction();
+            }
+        } catch (RuntimeException error) {
+            Log.e(TAG, "Unable to delete profile", error);
+            return false;
         }
     }
 
     public void setDarkModeEnabled(boolean enabled) {
         preferences.edit().putBoolean("dark_mode", enabled).apply();
+    }
+
+    private Pedestrian readLocalProfile(SQLiteDatabase db) {
+        try (Cursor cursor = db.query(TABLE,
+                new String[]{"PED_ID", "PED_NAME", "PED_AGE", "PED_HEIGHT_CM", "PED_GENDER"},
+                null, null, null, null, null)) {
+            if (!cursor.moveToFirst()) return null;
+            Pedestrian profile = new Pedestrian(cursor.getString(0), cursor.getString(1),
+                    cursor.isNull(2) ? 0 : cursor.getInt(2),
+                    cursor.isNull(3) ? 0d : cursor.getDouble(3), cursor.getString(4), null);
+            if (cursor.moveToNext()) {
+                throw new IllegalStateException(
+                        "TB_PEDESTRIAN contains more than one local profile");
+            }
+            return profile;
+        }
+    }
+
+    private Pedestrian pedestrian(String id, String name, String gender,
+                                  String age, String height) {
+        return new Pedestrian(id, name.trim(), Integer.parseInt(age),
+                Double.parseDouble(height), gender, null);
+    }
+
+    private ContentValues profileValues(Pedestrian pedestrian) {
+        ContentValues values = new ContentValues();
+        values.put("PED_NAME", pedestrian.getPedName());
+        values.put("PED_AGE", pedestrian.getPedAge());
+        values.put("PED_HEIGHT_CM", pedestrian.getPedHeightCm());
+        values.put("PED_GENDER", pedestrian.getPedGender());
+        return values;
+    }
+
+    private boolean validProfile(String name, String gender, String age, String height) {
+        return name != null && !name.trim().isEmpty()
+                && ("Male".equals(gender) || "Female".equals(gender) || "Other".equals(gender))
+                && ValidationUtils.validAge(age) && ValidationUtils.validHeight(height);
+    }
+
+    private DatabaseHelper getDatabase() {
+        if (databaseHelper == null) {
+            throw new IllegalStateException("DatabaseHelper has not been set");
+        }
+        return databaseHelper;
+    }
+
+    private void removeLegacyProfilePreferences() {
+        String[] obsoleteKeys = {
+                "profile_setup_complete", "first_name", "gender", "age", "height"
+        };
+        SharedPreferences.Editor editor = preferences.edit();
+        boolean changed = false;
+        for (String key : obsoleteKeys) {
+            if (preferences.contains(key)) {
+                editor.remove(key);
+                changed = true;
+            }
+        }
+        if (changed) editor.apply();
     }
 }
