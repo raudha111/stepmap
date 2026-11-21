@@ -3,7 +3,7 @@ package com.finalyear.stepmap.model;
 public class Admin {
     public String adminId;
     public String adminUsername;
-    public String adminPassword; // Stores password hash
+    public String adminPassword;
 
     public Admin(String adminId, String adminUsername, String adminPassword) {
         this.adminId = adminId;

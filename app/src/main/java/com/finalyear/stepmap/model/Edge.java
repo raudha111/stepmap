@@ -5,8 +5,8 @@ package com.finalyear.stepmap.model;
 public class Edge {
     public String edgeId;
     public double edgeWeight;
-    public String edgeStart; // References NODE_ID
-    public String edgeEnd;   // References NODE_ID
+    public String edgeStart;
+    public String edgeEnd;
     public String connectionId;
 
     public Edge(String edgeId, double edgeWeight, String edgeStart, String edgeEnd) {

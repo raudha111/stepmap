@@ -10,7 +10,8 @@ import com.finalyear.stepmap.model.Floor;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Reads buildings and derives each floor list from TB_FLOOR. */
+/** One line explanation to explain what this class is about */
+
 public final class BuildingRepository {
     private final DatabaseHelper databaseHelper;
     private final FloorRepository floorRepository;
