@@ -163,7 +163,30 @@ public final class SearchScreen {
         });
 
         TextInputEditText destination = activity.findViewById(R.id.destination_input);
-        destination.setText(state.getDestinationQuery());
+        Node savedDestination = state.getSelectedDestinationNode();
+        if (savedDestination != null
+                && currentFloorKey != null
+                && currentFloorKey.equals(savedDestination.getFloorId())) {
+            Node restoredDestination = nodeRepository.findNode(savedDestination.getNodeId());
+            if (restoredDestination != null
+                    && currentFloorKey.equals(restoredDestination.getFloorId())
+                    && "ROOM".equals(restoredDestination.getNodeType())) {
+                state.setSelectedDestinationNode(restoredDestination);
+                state.setSelectedDestination(restoredDestination.getName());
+                state.setDestinationQuery(restoredDestination.getName());
+                destination.setText(restoredDestination.getName());
+                floorPlanView.setSearchResultNodeId(restoredDestination.getNodeId());
+                floorPlanView.focusOnNode(restoredDestination);
+            } else {
+                clearSelectedDestination();
+                destination.setText("");
+            }
+        } else {
+            if (savedDestination != null) {
+                clearSelectedDestination();
+            }
+            destination.setText(state.getDestinationQuery());
+        }
 
         destination.addTextChangedListener(
                 InputUtils.simpleWatcher(s -> {
@@ -295,6 +318,13 @@ public final class SearchScreen {
     // =====================================
     // PRIVATE HELPERS
     // =====================================
+
+    // Clears a destination that no longer belongs to the selected floor.
+    private void clearSelectedDestination() {
+        state.clearSelectedDestinationNode();
+        state.setSelectedDestination("");
+        state.setDestinationQuery("");
+    }
 
     // Loads saved nodes and walking paths for the selected floor.
     private void loadFloorData(Building building, String floor) {

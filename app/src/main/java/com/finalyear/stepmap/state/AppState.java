@@ -18,8 +18,8 @@ public class AppState {
     private static final String KEY_SELECTED_BUILDING = "selected_building";
     private static final String KEY_SELECTED_FLOOR = "selected_floor";
     private static final String KEY_DESTINATION = "destination";
-    private static final String KEY_BUILDING_QUERY = "building_query";
     private static final String KEY_MAP_QUERY = "map_query";
+    private static final String KEY_GLOBAL_SEARCH_QUERY = "global_search_query";
     private static final String KEY_DESTINATION_QUERY = "destination_query";
     private static final String KEY_SETUP_STEP = "setup_step";
     private static final String KEY_SETUP_NAME = "setup_name";
@@ -39,8 +39,8 @@ public class AppState {
     private Node selectedDestinationNode;
 
     // Search
-    private String buildingQuery = "";
     private String mapQuery = "";
+    private String globalSearchQuery = "";
     private String destinationQuery = "";
 
     // Profile
@@ -56,8 +56,8 @@ public class AppState {
         outState.putString(KEY_SELECTED_FLOOR, selectedFloor);
         outState.putString("selected_floor_id", selectedFloorId);
         outState.putString(KEY_DESTINATION, selectedDestination);
-        outState.putString(KEY_BUILDING_QUERY, buildingQuery);
         outState.putString(KEY_MAP_QUERY, mapQuery);
+        outState.putString(KEY_GLOBAL_SEARCH_QUERY, globalSearchQuery);
         outState.putString(KEY_DESTINATION_QUERY, destinationQuery);
         outState.putInt(KEY_SETUP_STEP, setupStep);
         outState.putString(KEY_SETUP_NAME, setupName);
@@ -85,8 +85,8 @@ public class AppState {
             }
         }
         selectedDestination = state.getString(KEY_DESTINATION, "");
-        buildingQuery = state.getString(KEY_BUILDING_QUERY, "");
         mapQuery = state.getString(KEY_MAP_QUERY, "");
+        globalSearchQuery = state.getString(KEY_GLOBAL_SEARCH_QUERY, "");
         destinationQuery = state.getString(KEY_DESTINATION_QUERY, "");
         setupStep = state.getInt(KEY_SETUP_STEP, 0);
         setupName = state.getString(KEY_SETUP_NAME, "");
@@ -170,20 +170,20 @@ public class AppState {
 
 
     // Search
-    public String getBuildingQuery() {
-        return buildingQuery;
-    }
-
-    public void setBuildingQuery(String buildingQuery) {
-        this.buildingQuery = buildingQuery;
-    }
-
     public String getMapQuery() {
         return mapQuery;
     }
 
     public void setMapQuery(String mapQuery) {
         this.mapQuery = mapQuery;
+    }
+
+    public String getGlobalSearchQuery() {
+        return globalSearchQuery;
+    }
+
+    public void setGlobalSearchQuery(String globalSearchQuery) {
+        this.globalSearchQuery = globalSearchQuery;
     }
 
     public String getDestinationQuery() {

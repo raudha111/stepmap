@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="home_background">#FBF5FC</color>
+    <color name="home_panel">#F1E1F3</color>
+    <color name="home_surface">#FFFFFF</color>
+    <color name="home_primary">#61116A</color>
+    <color name="home_on_primary">#FFFFFF</color>
+    <color name="home_secondary">#832A8B</color>
+    <color name="home_accent">#FEBE10</color>
+    <color name="home_text_primary">#3A0A40</color>
+    <color name="home_text_secondary">#7A5C80</color>
+    <color name="home_text_hint">#8E7394</color>
+    <color name="home_search_outline">#E3C8E7</color>
+</resources>

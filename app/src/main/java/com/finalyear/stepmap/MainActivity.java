@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.finalyear.stepmap.data.BuildingRepository;
 import com.finalyear.stepmap.data.DemoContentRepository;
 import com.finalyear.stepmap.data.FloorRepository;
+import com.finalyear.stepmap.data.GlobalSearchRepository;
 import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.data.ProfileRepository;
 import com.finalyear.stepmap.data.RoomRepository;
@@ -57,6 +58,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private NodeRepository nodeRepository;
     private WalkPathRepository walkPathRepository;
     private RoomRepository roomRepository;
+    private GlobalSearchRepository globalSearchRepository;
     private BuildingRepository buildingRepository;
     private ProfileRepository profileRepository;
     private DatabaseHelper databaseHelper;
@@ -111,6 +113,15 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         nodeRepository = new NodeRepository(databaseHelper);
         walkPathRepository = new WalkPathRepository(databaseHelper, nodeRepository);
         roomRepository = new RoomRepository(databaseHelper, nodeRepository, walkPathRepository);
+        globalSearchRepository = new GlobalSearchRepository(
+                databaseHelper,
+                demoContent,
+                mapRepository,
+                buildingRepository,
+                floorRepository,
+                roomRepository,
+                nodeRepository
+        );
         dialogManager = new DialogManager(this);
         profileRepository.setDatabaseHelper(databaseHelper);
 
@@ -137,7 +148,14 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private void initializeScreens() {
         buildingScreen = new BuildingScreen(this, appState, mapRepository,
                 buildingRepository, floorRepository, dialogManager, this);
-        homeScreen = new HomeScreen(this, buildingScreen, this);
+        homeScreen = new HomeScreen(
+                this,
+                appState,
+                buildingScreen,
+                globalSearchRepository,
+                dialogManager,
+                this
+        );
         floorScreen = new FloorScreen(this, appState, floorRepository, dialogManager, this);
         searchScreen = new SearchScreen(this, appState, nodeRepository, walkPathRepository,
                 roomRepository, dialogManager, this);

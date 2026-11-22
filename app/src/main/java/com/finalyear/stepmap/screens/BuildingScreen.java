@@ -67,27 +67,52 @@ public final class BuildingScreen {
     // PUBLIC METHODS
     // =====================================
 
-    // Updates the selection from a search query and opens building choices.
-    public void openBuildings(String query) {
-        state.setBuildingQuery(query == null ? "" : query);
-        String needle = state.getBuildingQuery().trim().toLowerCase(Locale.ROOT);
-        for (ModelMap map : mapRepository.getMaps()) {
-            if (!needle.isEmpty()
-                    && map.mapName.toLowerCase(Locale.ROOT).contains(needle)) {
-                state.setSelectedMapId(map.mapId);
-                state.setBuildingQuery("");
-                break;
-            }
-        }
-        if (!state.getBuildingQuery().isEmpty()) {
-            for (Building building : buildingRepository.getBuildings()) {
-                if (building.buildName.toLowerCase(Locale.ROOT).equals(needle)) {
-                    state.setSelectedMapId(building.mapId);
-                    break;
-                }
-            }
-        }
+    // Opens the map and building browser with its current map selection.
+    public void openBuildings() {
         host.showScreen(Screen.BUILDINGS, true);
+    }
+
+    // Opens Browse with the selected map and no stale building or floor context.
+    public void openMap(ModelMap map) {
+        if (map == null) {
+            dialogs.showError("Map unavailable", "Select an available map and try again.");
+            return;
+        }
+        state.setSelectedMapId(map.mapId);
+        state.setMapQuery("");
+        clearSelectedContext();
+        host.showScreen(Screen.BUILDINGS, true);
+    }
+
+    // Selects a building and opens its available floors.
+    public void openBuilding(Building building) {
+        if (building == null) {
+            dialogs.showError(
+                    "Building unavailable",
+                    "Return to the map list and select a building."
+            );
+            return;
+        }
+        state.setSelectedMapId(building.mapId);
+        state.setSelectedBuilding(building);
+        String initialFloor = building.floorNumbers.contains("2")
+                ? "2"
+                : building.floorNumbers.isEmpty()
+                ? ""
+                : building.floorNumbers.get(0);
+        state.setSelectedFloor(initialFloor);
+        state.setSelectedFloorRecord(findSelectedFloor(building, initialFloor));
+        if (building.restricted) {
+            dialogs.showRestrictedAccessDialog(building.buildName);
+        } else {
+            host.showScreen(Screen.FLOORS, true);
+        }
+    }
+
+    // Clears previous search context before opening a building result directly.
+    public void openBuildingFromGlobalSearch(Building building) {
+        clearSelectedContext();
+        openBuilding(building);
     }
 
     // Binds the search fields, screen controls, and initial result lists.
@@ -95,16 +120,10 @@ public final class BuildingScreen {
         activity.findViewById(R.id.back_button)
                 .setOnClickListener(v -> host.navigateBack());
         TextInputEditText mapSearch = activity.findViewById(R.id.map_search);
-        TextInputEditText buildingSearch = activity.findViewById(R.id.building_search);
         mapSearch.setText(state.getMapQuery());
-        buildingSearch.setText(state.getBuildingQuery());
         mapSearch.addTextChangedListener(InputUtils.simpleWatcher(s -> {
             state.setMapQuery(s.toString());
             renderMapChoices(state.getMapQuery());
-        }));
-        buildingSearch.addTextChangedListener(InputUtils.simpleWatcher(s -> {
-            state.setBuildingQuery(s.toString());
-            renderBuildingList();
         }));
         renderMapChoices(state.getMapQuery());
         renderBuildingList();
@@ -155,11 +174,6 @@ public final class BuildingScreen {
             );
             chip.setOnClickListener(v -> {
                 state.setSelectedMapId(map.mapId);
-                state.setBuildingQuery("");
-                TextInputEditText search = activity.findViewById(R.id.building_search);
-                if (search != null) {
-                    search.setText("");
-                }
                 renderMapChoices(state.getMapQuery());
                 renderBuildingList();
             });
@@ -175,23 +189,13 @@ public final class BuildingScreen {
         LinearLayout list = activity.findViewById(R.id.building_list);
         TextView empty = activity.findViewById(R.id.building_empty);
         TextView countLabel = activity.findViewById(R.id.building_count);
-        TextView selectedMap = activity.findViewById(R.id.selected_map_label);
         if (list == null) {
             return;
         }
-        ModelMap map = mapRepository.findMap(state.getSelectedMapId());
-        selectedMap.setText(
-                map == null ? "Selected map" : map.mapName + (map.demo ? " · DEMO CONTENT" : "")
-        );
         list.removeAllViews();
-        String needle = state.getBuildingQuery().trim().toLowerCase(Locale.ROOT);
         int count = 0;
         for (Building building : buildingRepository.getBuildings()) {
             if (!building.mapId.equals(state.getSelectedMapId())) {
-                continue;
-            }
-            if (!building.buildName.toLowerCase(Locale.ROOT).contains(needle)
-                    && !building.buildCaption.toLowerCase(Locale.ROOT).contains(needle)) {
                 continue;
             }
             count++;
@@ -207,37 +211,27 @@ public final class BuildingScreen {
                             + (building.demo ? ", demo content" : "")
                             + ", open floors"
             );
-            row.setOnClickListener(v -> {
-                state.setSelectedBuilding(building);
-                state.setSelectedFloor(
-                        building.floorNumbers.contains("2")
-                                ? "2"
-                                : building.floorNumbers.isEmpty()
-                                ? ""
-                                : building.floorNumbers.get(0)
-                );
-                state.setSelectedFloorRecord(
-                        findSelectedFloor(building, state.getSelectedFloor())
-                );
-                if (building.restricted) {
-                    dialogs.showRestrictedAccessDialog(building.buildName);
-                } else {
-                    host.showScreen(Screen.FLOORS, true);
-                }
-            });
+            row.setOnClickListener(v -> openBuilding(building));
             list.addView(row);
         }
         countLabel.setText(
                 count == 0
-                        ? "No buildings in this map match your search"
+                        ? "No buildings in this map"
                         : count + (count == 1 ? " building" : " buildings")
         );
-        empty.setText(
-                needle.isEmpty()
-                        ? "No building entries are available for this map yet."
-                        : "No matching buildings. Try another search."
-        );
+        empty.setText("No building entries are available for this map yet.");
         empty.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
+    }
+
+    // Clears selections that are no longer valid after changing the map or building.
+    private void clearSelectedContext() {
+        state.setSelectedBuilding(null);
+        state.setSelectedFloor("");
+        state.setSelectedFloorRecord(null);
+        state.setDestinationQuery("");
+        state.setSelectedDestination("");
+        state.clearSelectedDestinationNode();
+        state.clearUserPosition();
     }
 
     // Finds the selected database floor for a non-demo building.

@@ -109,7 +109,11 @@
                     app:boxStrokeColor="@android:color/transparent"
                     app:boxStrokeWidth="0dp"
                     app:boxStrokeWidthFocused="0dp"
-                    app:startIconDrawable="@android:drawable/ic_menu_search">
+                    app:startIconDrawable="@null"
+                    app:endIconMode="custom"
+                    app:endIconDrawable="@drawable/ic_search"
+                    app:endIconContentDescription="Search"
+                    app:endIconTint="@color/primary">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/home_search"
