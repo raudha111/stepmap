@@ -6,10 +6,10 @@
     android:background="@color/app_background"
     android:orientation="vertical">
 
+    <!-- Map -->
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="520dp">
 
         <com.finalyear.stepmap.FloorPlanView
             android:id="@+id/navigation_map"
@@ -17,6 +17,7 @@
             android:layout_height="match_parent"
             android:importantForAccessibility="yes" />
 
+        <!-- Back button -->
         <ImageButton
             android:id="@+id/navigation_back"
             android:layout_width="48dp"
@@ -27,6 +28,7 @@
             android:src="@drawable/ic_arrow_back"
             app:tint="@color/text_primary" />
 
+        <!-- Preview badge -->
         <TextView
             android:id="@+id/navigation_preview_badge"
             style="@style/Widget.Stepmap.Badge"
@@ -37,63 +39,111 @@
             android:background="@color/demo_badge_bg"
             android:paddingHorizontal="10dp"
             android:paddingVertical="7dp"
-            android:text="DISPLAY ONLY" />
+            android:text="DISPLAY ONLY"
+            android:textColor="@color/text_primary"
+            android:fontFamily="@font/fredoka"
+            android:visibility="gone"
+            android:textStyle="bold" />
 
     </FrameLayout>
 
+    <!-- Destination panel -->
     <com.google.android.material.card.MaterialCardView
-        style="@style/Widget.Stepmap.Card"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_margin="16dp"
-        app:cardElevation="3dp">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="-28dp"
+        android:backgroundTint="@color/surface"
+        android:elevation="8dp"
+        app:cardBackgroundColor="@color/surface"
+        app:cardCornerRadius="28dp"
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp">
 
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="18dp">
+            android:layout_height="match_parent">
 
-            <TextView
-                style="@style/SupportingText"
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="NAVIGATION" />
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:padding="20dp">
 
-            <TextView
-                android:id="@+id/navigation_destination"
-                style="@style/ScreenTitle"
+                <!-- To label -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/fredoka"
+                    android:text="To"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <!-- Full-width destination field -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/bg_navigation_destination"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp">
+
+                    <!-- Location marker -->
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginEnd="10dp"
+                        android:src="@drawable/ic_location_pin"
+                        android:contentDescription="Destination location"
+                        app:tint="@color/secondary" />
+
+                    <!-- Destination name -->
+                    <TextView
+                        android:id="@+id/navigation_destination"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/fredoka"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Destination"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+                <!-- Stop button, right aligned below field -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/stop_navigation"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="10dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="24dp"
+                    android:paddingEnd="24dp"
+                    android:fontFamily="@font/fredoka"
+                    android:text="Stop"
+                    android:textColor="@color/on_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/primary"
+                    app:cornerRadius="14dp"
+                    app:strokeWidth="0dp" />
+
+            </LinearLayout>
+
+            <!-- Top separator -->
+            <View
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:text="Destination not selected" />
+                android:layout_height="1dp"
+                android:layout_gravity="top"
+                android:background="@color/outline" />
 
-            <TextView
-                android:id="@+id/navigation_floor_context"
-                style="@style/SupportingText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:text="Selected building · Floor" />
-
-            <TextView
-                android:id="@+id/navigation_status"
-                style="@style/SupportingText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Green marker: visual user-position placeholder only. It is not a verified position or valid route start. No route is calculated." />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/stop_navigation"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_marginTop="14dp"
-                android:text="Return to floor search" />
-
-        </LinearLayout>
+        </FrameLayout>
 
     </com.google.android.material.card.MaterialCardView>
 

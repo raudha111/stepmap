@@ -100,10 +100,9 @@ public final class NavigationScreen {
     public void bind() {
         views = bindViews();
         clearMapOverlays();
-        views.destination.setText("Destination not selected");
-        views.status.setText("Blue directional marker: visual user-position placeholder only. "
-                + "It is not a verified position or valid route start. No route is calculated.");
-        bindFloorContext();
+
+        views.destination.setText("Destination");
+
         bindListeners();
         initializeMovement();
         calculateInitialRoute();
@@ -175,9 +174,7 @@ public final class NavigationScreen {
     private Views bindViews() {
         return new Views(
                 activity.findViewById(R.id.navigation_map),
-                activity.findViewById(R.id.navigation_destination),
-                activity.findViewById(R.id.navigation_floor_context),
-                activity.findViewById(R.id.navigation_status)
+                activity.findViewById(R.id.navigation_destination)
         );
     }
 
@@ -262,27 +259,6 @@ public final class NavigationScreen {
         movementReady = true;
         Log.i(TAG, "Movement initialized for floor " + floorId
                 + " with pixelsPerStep=" + pixelsPerStep);
-    }
-
-    // =====================================
-    // FLOOR CONTEXT
-    // =====================================
-
-    // Displays the selected building and floor information.
-    private void bindFloorContext() {
-        Floor floor = state.getSelectedFloorRecord();
-        Building building = state.getSelectedBuilding();
-
-        if (floor == null) {
-            views.floorContext.setText("Floor information unavailable");
-            return;
-        }
-
-        String buildingName = building == null
-                ? "Selected building"
-                : building.getBuildName();
-
-        views.floorContext.setText(buildingName + " · Floor " + floor.getFloorNumber());
     }
 
     // =====================================
@@ -395,8 +371,6 @@ public final class NavigationScreen {
             return;
         }
 
-        views.status.setText("Calculated route displayed. The blue marker shows estimated position; "
-                + "routing starts at the nearest graph node.");
     }
 
     // =====================================
@@ -688,7 +662,7 @@ public final class NavigationScreen {
         correctionAnchors = Collections.emptyList();
         suppressedAnchorIds.clear();
         views.map.setCalculatedRoute(null);
-        views.status.setText(message);
+        Log.e(TAG, message);
     }
 
     // =====================================
@@ -699,19 +673,12 @@ public final class NavigationScreen {
     private static final class Views {
         final FloorPlanView map;
         final TextView destination;
-        final TextView floorContext;
-        final TextView status;
 
         // Stores the bound screen references.
-        Views(
-                FloorPlanView map,
-                TextView destination,
-                TextView floorContext,
-                TextView status) {
+        Views(FloorPlanView map, TextView destination) {
             this.map = map;
             this.destination = destination;
-            this.floorContext = floorContext;
-            this.status = status;
         }
+
     }
 }
