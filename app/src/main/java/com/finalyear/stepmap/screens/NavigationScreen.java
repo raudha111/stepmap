@@ -35,7 +35,7 @@ public final class NavigationScreen {
     private static final double CORRECTION_RADIUS_METRES = 2.0;
     private static final double AMBIGUOUS_ANCHOR_MARGIN_METRES = 0.25;
     private static final double MAX_ROUTE_CROSS_TRACK_DISTANCE_METRES = 2.0;
-    private static final double PROJECTION_TIE_DISTANCE_METRES = 0.25;
+    private static final double ROUTE_SEGMENT_SWITCH_MARGIN_METRES = 0.25;
     private static final double PROJECTION_ROUTE_SEPARATION_METRES = 2.0;
 
     // =====================================
@@ -521,16 +521,17 @@ public final class NavigationScreen {
     }
 
     // Projects the position onto the nearest unambiguous route segment and returns its remaining tail.
+    // Returns the part of the route the user has not passed yet, or null to show the full route.
+    // calculatedRouteNodes is only read here, so walking back restores the hidden trail.
     private List<Node> buildRemainingRoute(MapCoordinate position, double metresPerPixel) {
-        int nearestSegmentIndex = -1;
-        double nearestDistance = Double.POSITIVE_INFINITY;
-        double secondNearestDistance = Double.POSITIVE_INFINITY;
-        double nearestRouteDistance = 0.0;
-        double secondNearestRouteDistance = 0.0;
-        double nearestProjectionX = 0.0;
-        double nearestProjectionY = 0.0;
-        double nearestSegmentFraction = 0.0;
-        double cumulativeRouteDistance = 0.0;
+        double switchMarginPixels = ROUTE_SEGMENT_SWITCH_MARGIN_METRES / metresPerPixel;
+        double maxOffRoutePixels = MAX_ROUTE_CROSS_TRACK_DISTANCE_METRES / metresPerPixel;
+
+        int bestIndex = -1;
+        double bestDistance = Double.POSITIVE_INFINITY;
+        double bestFraction = 0.0;
+        double bestX = 0.0;
+        double bestY = 0.0;
 
         for (int i = 0; i < calculatedRouteNodes.size() - 1; i++) {
             MapCoordinate start = calculatedRouteNodes.get(i).getCoordinate();
@@ -541,14 +542,14 @@ public final class NavigationScreen {
 
             double segmentX = end.getXCoord() - start.getXCoord();
             double segmentY = end.getYCoord() - start.getYCoord();
-            double segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
-            if (!isFinite(segmentLengthSquared) || segmentLengthSquared <= 0.0) {
+            double lengthSquared = segmentX * segmentX + segmentY * segmentY;
+            if (!isFinite(lengthSquared) || lengthSquared <= 0.0) {
                 continue;
             }
 
+            // Project the position onto this segment (0 = segment start, 1 = segment end).
             double fraction = ((position.getXCoord() - start.getXCoord()) * segmentX
-                    + (position.getYCoord() - start.getYCoord()) * segmentY)
-                    / segmentLengthSquared;
+                    + (position.getYCoord() - start.getYCoord()) * segmentY) / lengthSquared;
             fraction = Math.max(0.0, Math.min(1.0, fraction));
             double projectionX = start.getXCoord() + fraction * segmentX;
             double projectionY = start.getYCoord() + fraction * segmentY;
@@ -556,63 +557,39 @@ public final class NavigationScreen {
                     position.getXCoord() - projectionX,
                     position.getYCoord() - projectionY
             );
-            double segmentLength = Math.sqrt(segmentLengthSquared);
-            double routeDistance = cumulativeRouteDistance + fraction * segmentLength;
 
-            if (distance < nearestDistance) {
-                secondNearestDistance = nearestDistance;
-                secondNearestRouteDistance = nearestRouteDistance;
-                nearestDistance = distance;
-                nearestRouteDistance = routeDistance;
-                nearestSegmentIndex = i;
-                nearestSegmentFraction = fraction;
-                nearestProjectionX = projectionX;
-                nearestProjectionY = projectionY;
-            } else if (distance < secondNearestDistance) {
-                secondNearestDistance = distance;
-                secondNearestRouteDistance = routeDistance;
+            // Segments are visited in route order, so on a near-tie the earlier one is kept.
+            // That is the safe side: at worst a little extra trail stays visible.
+            if (distance < bestDistance - switchMarginPixels) {
+                bestIndex = i;
+                bestDistance = distance;
+                bestFraction = fraction;
+                bestX = projectionX;
+                bestY = projectionY;
             }
-
-            cumulativeRouteDistance += segmentLength;
         }
 
-        if (nearestSegmentIndex < 0
-                || nearestDistance * metresPerPixel > MAX_ROUTE_CROSS_TRACK_DISTANCE_METRES) {
-            return null;
-        }
-        if (secondNearestDistance < Double.POSITIVE_INFINITY
-                && (secondNearestDistance - nearestDistance) * metresPerPixel
-                <= PROJECTION_TIE_DISTANCE_METRES
-                && Math.abs(secondNearestRouteDistance - nearestRouteDistance) * metresPerPixel
-                > PROJECTION_ROUTE_SEPARATION_METRES) {
+        // No usable segment, or the user is too far from the route: show the full route.
+        if (bestIndex < 0 || bestDistance > maxOffRoutePixels) {
             return null;
         }
 
         List<Node> remainingRoute = new ArrayList<>();
-        if (nearestSegmentFraction <= 1.0e-9) {
-            remainingRoute.addAll(calculatedRouteNodes.subList(
-                    nearestSegmentIndex,
-                    calculatedRouteNodes.size()
-            ));
-        } else if (nearestSegmentFraction >= 1.0 - 1.0e-9) {
-            remainingRoute.addAll(calculatedRouteNodes.subList(
-                    nearestSegmentIndex + 1,
-                    calculatedRouteNodes.size()
-            ));
-        } else {
-            Node segmentStart = calculatedRouteNodes.get(nearestSegmentIndex);
+        if (bestFraction < 1.0) {
+            // Start the visible trail exactly at the user's projected point on the route.
+            Node segmentStart = calculatedRouteNodes.get(bestIndex);
             remainingRoute.add(new Node(
                     "__ROUTE_TAIL_START__",
                     "Route tail start",
-                    new MapCoordinate(nearestProjectionX, nearestProjectionY),
+                    new MapCoordinate(bestX, bestY),
                     segmentStart.getNodeType(),
                     segmentStart.getFloorId()
             ));
-            remainingRoute.addAll(calculatedRouteNodes.subList(
-                    nearestSegmentIndex + 1,
-                    calculatedRouteNodes.size()
-            ));
         }
+        remainingRoute.addAll(calculatedRouteNodes.subList(
+                bestIndex + 1,
+                calculatedRouteNodes.size()
+        ));
         return remainingRoute;
     }
 
