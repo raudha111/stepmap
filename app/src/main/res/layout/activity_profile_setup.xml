@@ -6,6 +6,7 @@
     android:background="@color/app_background"
     android:orientation="vertical">
 
+    <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="60dp"
@@ -19,30 +20,35 @@
             android:fontFamily="@font/fredoka"
             android:text="StepMap"
             android:textColor="@color/primary"
-            android:textSize="20sp" />
+            android:textSize="22sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/setup_step_label"
             style="@style/Widget.Stepmap.Badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@color/primary_container"
-            android:paddingHorizontal="10dp"
+            android:background="@drawable/bg_gender_chip"
+            android:fontFamily="@font/fredoka"
+            android:paddingHorizontal="12dp"
             android:paddingVertical="6dp"
-            android:text="STEP 1 OF 3" />
+            android:text="STEP 1 OF 3"
+            android:textColor="@color/primary" />
     </LinearLayout>
 
+    <!-- Progress -->
     <ProgressBar
         android:id="@+id/setup_progress"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="4dp"
+        android:layout_height="5dp"
         android:layout_marginHorizontal="20dp"
         android:max="3"
         android:progress="1"
         android:progressBackgroundTint="@color/primary_container"
         android:progressTint="@color/primary" />
 
+    <!-- Setup content -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -61,8 +67,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="22dp"
+                android:fontFamily="@font/fredoka"
                 android:text="What should we call you?"
-                android:textSize="28sp" />
+                android:textSize="28sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/setup_subtitle"
@@ -70,9 +78,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:fontFamily="@font/fredoka"
                 android:lineSpacingExtra="3dp"
                 android:text="Set up your profile to continue. No account is needed." />
 
+            <!-- Name -->
             <LinearLayout
                 android:id="@+id/setup_name_panel"
                 android:layout_width="match_parent"
@@ -91,12 +101,16 @@
                         android:id="@+id/setup_name"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:fontFamily="@font/fredoka"
                         android:imeOptions="actionNext"
                         android:inputType="textPersonName"
-                        android:singleLine="true" />
+                        android:singleLine="true"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_secondary" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
+            <!-- Gender and age -->
             <LinearLayout
                 android:id="@+id/setup_gender_panel"
                 android:layout_width="match_parent"
@@ -109,13 +123,15 @@
                     style="@style/SectionTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Gender" />
+                    android:fontFamily="@font/fredoka"
+                    android:text="Gender"
+                    android:textColor="@color/text_primary" />
 
                 <RadioGroup
                     android:id="@+id/setup_gender_group"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
                     android:orientation="vertical">
 
                     <com.google.android.material.radiobutton.MaterialRadioButton
@@ -123,8 +139,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
                         android:background="@drawable/bg_selection_card"
+                        android:buttonTint="@color/primary"
+                        android:fontFamily="@font/fredoka"
+                        android:gravity="center_vertical"
                         android:paddingHorizontal="14dp"
-                        android:text="Male" />
+                        android:text="Male"
+                        android:textColor="@color/text_primary" />
 
                     <com.google.android.material.radiobutton.MaterialRadioButton
                         android:id="@+id/setup_gender_female"
@@ -132,8 +152,12 @@
                         android:layout_height="56dp"
                         android:layout_marginTop="8dp"
                         android:background="@drawable/bg_selection_card"
+                        android:buttonTint="@color/primary"
+                        android:fontFamily="@font/fredoka"
+                        android:gravity="center_vertical"
                         android:paddingHorizontal="14dp"
-                        android:text="Female" />
+                        android:text="Female"
+                        android:textColor="@color/text_primary" />
 
                     <com.google.android.material.radiobutton.MaterialRadioButton
                         android:id="@+id/setup_gender_other"
@@ -141,8 +165,12 @@
                         android:layout_height="56dp"
                         android:layout_marginTop="8dp"
                         android:background="@drawable/bg_selection_card"
+                        android:buttonTint="@color/primary"
+                        android:fontFamily="@font/fredoka"
+                        android:gravity="center_vertical"
                         android:paddingHorizontal="14dp"
-                        android:text="Other" />
+                        android:text="Other"
+                        android:textColor="@color/text_primary" />
                 </RadioGroup>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -157,12 +185,15 @@
                         android:id="@+id/setup_age"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:fontFamily="@font/fredoka"
                         android:imeOptions="actionDone"
                         android:inputType="number"
-                        android:singleLine="true" />
+                        android:singleLine="true"
+                        android:textColor="@color/text_primary" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
+            <!-- Height -->
             <LinearLayout
                 android:id="@+id/setup_height_panel"
                 android:layout_width="match_parent"
@@ -175,7 +206,9 @@
                     style="@style/SupportingText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:fontFamily="@font/fredoka"
                     android:text="Enter your height in centimetres."
+                    android:textColor="@color/text_secondary"
                     android:textSize="16sp" />
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -190,14 +223,17 @@
                         android:id="@+id/setup_height"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:fontFamily="@font/fredoka"
                         android:imeOptions="actionDone"
                         android:inputType="numberDecimal"
-                        android:singleLine="true" />
+                        android:singleLine="true"
+                        android:textColor="@color/text_primary" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
 
+    <!-- Navigation buttons -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -213,7 +249,11 @@
             android:layout_width="0dp"
             android:layout_height="52dp"
             android:layout_weight="1"
-            android:text="Previous" />
+            android:fontFamily="@font/fredoka"
+            android:text="Previous"
+            android:textColor="@color/primary"
+            app:cornerRadius="16dp"
+            app:strokeColor="@color/primary" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/setup_next"
@@ -221,6 +261,10 @@
             android:layout_height="52dp"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:text="Continue" />
+            android:fontFamily="@font/fredoka"
+            android:text="Continue"
+            android:textColor="@color/on_primary"
+            app:backgroundTint="@color/primary"
+            app:cornerRadius="16dp" />
     </LinearLayout>
 </LinearLayout>

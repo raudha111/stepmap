@@ -3,21 +3,37 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:padding="24dp"
+    android:background="@color/surface">
 
+    <!-- Accent indicator -->
+    <View
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:background="@color/accent" />
+
+    <!-- Title -->
     <TextView
         android:id="@+id/confirmation_title"
-        style="@style/DialogTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Confirm action" />
+        android:layout_marginTop="20dp"
+        android:fontFamily="@font/fredoka"
+        android:text="Confirm action"
+        android:textColor="@color/text_primary"
+        android:textSize="23sp"
+        android:textStyle="bold" />
 
+    <!-- Message -->
     <TextView
         android:id="@+id/confirmation_message"
-        style="@style/DialogBody"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:lineSpacingExtra="3dp"
-        android:text="Are you sure you want to continue?" />
+        android:fontFamily="@font/fredoka"
+        android:lineSpacingExtra="4dp"
+        android:text="Are you sure you want to continue?"
+        android:textColor="@color/text_secondary"
+        android:textSize="15sp" />
+
 </LinearLayout>

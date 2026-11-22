@@ -45,6 +45,11 @@
             android:visibility="gone"
             android:textStyle="bold" />
 
+            <!-- Arrival banner overlays the bottom of the map -->
+            <include
+                layout="@layout/layout_arrival_banner"
+                android:visibility="gone" />
+
     </FrameLayout>
 
     <!-- Destination panel -->

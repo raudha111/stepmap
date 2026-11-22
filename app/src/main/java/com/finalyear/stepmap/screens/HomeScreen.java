@@ -99,20 +99,57 @@ public final class HomeScreen {
             String message = query.isEmpty()
                     ? "Enter a map, building, or room name to search."
                     : "No maps, buildings, or rooms match \"" + query + "\".";
+
+            View content = LayoutInflater.from(activity)
+                    .inflate(R.layout.dialog_search_empty, null, false);
+
+            TextView messageView = content.findViewById(R.id.search_empty_message);
+            messageView.setText(message);
+
             new MaterialAlertDialogBuilder(activity)
-                    .setTitle("Results")
-                    .setMessage(message)
-                    .setPositiveButton("OK", null)
+                    .setView(content)
+                    .setPositiveButton("Got it", (dialog, which) -> dialog.dismiss())
                     .show();
+
             return;
         }
 
         ArrayAdapter<GlobalSearchRepository.Result> adapter = createResultAdapter(results);
-        new MaterialAlertDialogBuilder(activity)
-                .setTitle("Results")
-                .setAdapter(adapter, (dialog, which) -> openResult(adapter.getItem(which)))
-                .setNegativeButton("Cancel", null)
-                .show();
+        androidx.appcompat.app.AlertDialog dialog =
+                new MaterialAlertDialogBuilder(activity)
+                        .setTitle("Results")
+                        .setAdapter(adapter, (d, which) ->
+                                openResult(adapter.getItem(which)))
+                        .setNegativeButton("Cancel", null)
+                        .create();
+
+        dialog.setOnShowListener(d -> {
+            dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_dialog);
+            TextView title = dialog.findViewById(
+                    com.google.android.material.R.id.alertTitle
+            );
+            if (title != null) {
+                title.setTypeface(
+                        androidx.core.content.res.ResourcesCompat.getFont(
+                                activity, R.font.fredoka
+                        ),
+                        android.graphics.Typeface.BOLD
+                );
+                title.setTextColor(
+                        androidx.core.content.ContextCompat.getColor(
+                                activity, R.color.text_primary
+                        )
+                );
+            }
+            dialog.getButton(
+                    androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE
+            ).setTextColor(
+                    androidx.core.content.ContextCompat.getColor(
+                            activity, R.color.primary
+                    )
+            );
+        });
+        dialog.show();
     }
 
     // Creates result rows with distinct entity labels, names, and location context.

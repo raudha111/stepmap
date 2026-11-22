@@ -1,40 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/arrival_banner"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="24dp">
+    android:layout_gravity="bottom"
+    android:layout_margin="12dp"
+    app:cardBackgroundColor="#FEBE10"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="4dp"
+    app:strokeWidth="0dp">
 
-    <ImageView
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:background="@color/success_container"
-        android:contentDescription="Arrival illustration"
-        android:padding="12dp"
-        android:src="@android:drawable/ic_dialog_info"
-        app:tint="@color/primary" />
-
-    <TextView
-        style="@style/DialogTitle"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="You have arrived" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="12dp">
 
-    <TextView
-        android:id="@+id/arrival_destination"
-        style="@style/SectionTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="Destination"
-        android:textColor="@color/primary" />
+        <TextView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_arrival_icon"
+            android:gravity="center"
+            android:text="✓"
+            android:textColor="#FEBE10"
+            android:textSize="19sp"
+            android:textStyle="bold" />
 
-    <TextView
-        style="@style/DialogBody"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Your navigation session is complete." />
-</LinearLayout>
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:fontFamily="@font/fredoka"
+            android:text="You've arrived at your destination"
+            android:textColor="#3A0A40"
+            android:textSize="14sp" />
+
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

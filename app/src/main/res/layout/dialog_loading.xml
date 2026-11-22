@@ -1,24 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@color/surface"
     android:gravity="center_vertical"
+    android:minHeight="104dp"
     android:orientation="horizontal"
-    android:padding="24dp">
+    android:paddingHorizontal="24dp"
+    android:paddingVertical="28dp">
 
     <com.google.android.material.progressindicator.CircularProgressIndicator
         android:layout_width="36dp"
         android:layout_height="36dp"
         android:contentDescription="Loading"
-        android:indeterminate="true" />
+        android:indeterminate="true"
+        app:indicatorColor="@color/primary"
+        app:trackColor="@color/primary_container"
+        app:trackThickness="4dp" />
 
-    <TextView
-        style="@style/SupportingText"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="18dp"
         android:layout_weight="1"
-        android:text="Loading…"
-        android:textColor="@color/text_primary"
-        android:textSize="16sp" />
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/fredoka"
+            android:text="Please wait"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            style="@style/SupportingText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:fontFamily="@font/fredoka"
+            android:text="Loading…"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+
+    </LinearLayout>
+
 </LinearLayout>

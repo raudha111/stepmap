@@ -3,48 +3,77 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@color/surface"
     android:orientation="vertical"
     android:padding="24dp">
 
-    <ImageView
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="@drawable/bg_icon_container"
-        android:contentDescription="Restricted content"
-        android:padding="12dp"
-        android:src="@android:drawable/ic_lock_lock"
-        app:tint="@color/primary" />
+    <!-- Purple accent -->
+    <View
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:background="@color/primary" />
 
+    <!-- Lock icon -->
+    <FrameLayout
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_marginTop="20dp"
+        android:background="@color/primary_container">
+
+        <ImageView
+            android:layout_width="27dp"
+            android:layout_height="27dp"
+            android:layout_gravity="center"
+            android:contentDescription="Restricted content"
+            android:src="@android:drawable/ic_lock_lock"
+            app:tint="@color/primary" />
+
+    </FrameLayout>
+
+    <!-- Title -->
     <TextView
         style="@style/DialogTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:text="Enter the access PIN" />
+        android:layout_marginTop="18dp"
+        android:fontFamily="@font/fredoka"
+        android:text="Enter the access PIN"
+        android:textColor="@color/text_primary"
+        android:textSize="23sp"
+        android:textStyle="bold" />
 
+    <!-- Description -->
     <TextView
         style="@style/DialogBody"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
-        android:lineSpacingExtra="3dp"
-        android:text="Restricted content remains locked unless its PIN and any parent restrictions can be verified." />
+        android:layout_marginTop="8dp"
+        android:fontFamily="@font/fredoka"
+        android:lineSpacingExtra="4dp"
+        android:text="Restricted content remains locked unless its PIN and any parent restrictions can be verified."
+        android:textColor="@color/text_secondary"
+        android:textSize="14sp" />
 
+    <!-- PIN input -->
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/restricted_pin_layout"
         style="@style/Widget.Stepmap.FormField"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:hint="PIN"
+        android:layout_marginTop="22dp"
+        android:hint="Access PIN"
         app:endIconMode="password_toggle">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/restricted_pin"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:fontFamily="@font/fredoka"
             android:imeOptions="actionDone"
             android:inputType="numberPassword"
-            android:singleLine="true" />
+            android:singleLine="true"
+            android:textColor="@color/text_primary" />
+
     </com.google.android.material.textfield.TextInputLayout>
+
 </LinearLayout>
