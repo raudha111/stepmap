@@ -1,28 +1,28 @@
-<?xml version="1.0" encoding="utf-8"?>
+
 <resources>
-    <color name="primary">#7047D7</color>
+    <color name="primary">#61116A</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="primary_container">#F0EAFE</color>
-    <color name="secondary">#8166C6</color>
-    <color name="secondary_container">#E9E2FB</color>
-    <color name="app_background">#F7F4FF</color>
+    <color name="primary_container">#F1E1F3</color>
+    <color name="secondary">#832A8B</color>
+    <color name="secondary_container">#F1E1F3</color>
+    <color name="app_background">#FBF5FC</color>
     <color name="surface">#FFFFFF</color>
-    <color name="text_primary">#29233D</color>
-    <color name="text_secondary">#716B80</color>
-    <color name="outline">#DDD5F0</color>
-    <color name="field_outline">#9687B9</color>
+    <color name="text_primary">#3A0A40</color>
+    <color name="text_secondary">#7A5C80</color>
+    <color name="outline">#E3C8E7</color>
+    <color name="field_outline">#E3C8E7</color>
+    <color name="accent">#FEBE10</color>
     <color name="error">#BA1A1A</color>
-    <color name="map_placeholder">#F0EAFE</color>
+    <color name="map_placeholder">#F1E1F3</color>
     <color name="map_placeholder_mark">#C9B8F5</color>
     <color name="building_top">#E7DEFF</color>
     <color name="building_front">#C9B8F5</color>
     <color name="building_front_alt">#D6C9FA</color>
     <color name="building_side">#A48AE8</color>
     <color name="building_outline">#8064CA</color>
-    <color name="demo_badge_bg">#F0EAFE</color>
-    <color name="demo_badge_text">#5C3AB4</color>
-    <color name="success_container">#E9E2FB</color>
+    <color name="demo_badge_bg">#F1E1F3</color>
+    <color name="demo_badge_text">#61116A</color>
+    <color name="success_container">#F1E1F3</color>
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>
-
 </resources>

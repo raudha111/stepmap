@@ -43,8 +43,8 @@ public final class HomeScreen {
         activity.findViewById(R.id.browse_maps)
                 .setOnClickListener(v -> buildingScreen.openBuildings(""));
         TextInputEditText input = activity.findViewById(R.id.home_search);
-        activity.findViewById(R.id.home_search_go)
-                .setOnClickListener(v -> buildingScreen.openBuildings(InputUtils.value(input)));
+        //activity.findViewById(R.id.home_search_go)
+        //        .setOnClickListener(v -> buildingScreen.openBuildings(InputUtils.value(input)));
         input.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH
                     || actionId == EditorInfo.IME_ACTION_DONE) {
