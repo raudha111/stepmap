@@ -29,8 +29,8 @@
                 android:fontFamily="@font/fredoka"
                 android:letterSpacing="0.015"
                 android:text="StepMap"
-                android:textColor="#61116A"
                 android:textSize="20sp"
+                android:textColor="@color/text_primary"
                 android:textStyle="bold" />
 
             <ImageButton
@@ -82,8 +82,8 @@
                     android:fontFamily="@font/fredoka"
                     android:includeFontPadding="false"
                     android:text="Explore your\ncampus"
-                    android:textColor="#61116A"
                     android:textSize="32sp"
+                    android:textColor="@color/text_primary"
                     android:textStyle="bold"
                     />
 
@@ -119,7 +119,7 @@
                         android:id="@+id/home_search"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Search maps or buildings"
+                        android:hint="Search maps, buildings or rooms"
                         android:imeOptions="actionSearch"
                         android:inputType="text"
                         android:singleLine="true"
@@ -139,8 +139,8 @@
                     android:layout_marginTop="28dp"
                     android:fontFamily="@font/fredoka"
                     android:text="Quick Start - Recommended Building"
-                    android:textColor="#61116A"
                     android:textSize="20sp"
+                    android:textColor="@color/text_primary"
                     android:textStyle="bold" />
 
                 <!-- Recommended building card -->
@@ -190,8 +190,8 @@
                                     android:layout_height="wrap_content"
                                     android:fontFamily="@font/fredoka"
                                     android:text="FSKM CS1 Building"
-                                    android:textColor="#61116A"
                                     android:textSize="18sp"
+                                    android:textColor="@color/text_primary"
                                     android:textStyle="bold" />
 
                                 <TextView
@@ -269,8 +269,8 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/fredoka"
                             android:text="Not sure how to use it?"
-                            android:textColor="#61116A"
                             android:textSize="18sp"
+                            android:textColor="@color/text_primary"
                             android:textStyle="bold" />
 
                         <!-- Description and larger Go button -->

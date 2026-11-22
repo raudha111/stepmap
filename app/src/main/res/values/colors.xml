@@ -25,4 +25,5 @@
     <color name="success_container">#F1E1F3</color>
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>
+    <color name="error_container">#FDECEC</color>
 </resources>

@@ -74,10 +74,6 @@ public final class FloorScreen {
                 .setText(building.buildName);
         TextView demoBadge = activity.findViewById(R.id.floor_demo_badge);
         demoBadge.setVisibility(building.demo ? View.VISIBLE : View.GONE);
-        TextView note = activity.findViewById(R.id.floor_data_note);
-        note.setText(building.demo
-                ? "Demo floor list. No floor plan or navigation data is provided."
-                : "Floor 2 is the only verified navigation floor. Floor-plan data is not available yet.");
         IsometricBuildingView illustration = activity.findViewById(R.id.isometric_building);
         LinearLayout buttons = activity.findViewById(R.id.floor_button_list);
         List<Floor> databaseFloors = building.demo

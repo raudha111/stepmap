@@ -6,6 +6,7 @@
     android:background="@color/app_background"
     android:orientation="vertical">
 
+    <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="60dp"
@@ -25,100 +26,135 @@
             style="@style/ScreenTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Choose a floor" />
+            android:fontFamily="@font/fredoka"
+            android:text="Choose a floor"
+            android:textStyle="bold" />
+
     </LinearLayout>
 
+    <!-- Main Content -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:clipToPadding="false">
 
-        <LinearLayout
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Stepmap.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="20dp">
+            android:layout_marginTop="16dp"
+            app:cardBackgroundColor="@color/primary_container"
+            app:cardCornerRadius="36dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@android:color/transparent"
+            app:strokeWidth="0dp">
 
-            <TextView
-                android:id="@+id/floor_building_name"
-                style="@style/SectionTitle"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Building Name" />
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="24dp"
+                android:paddingBottom="28dp">
 
-            <TextView
-                android:id="@+id/floor_demo_badge"
-                style="@style/Widget.Stepmap.Badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@color/demo_badge_bg"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="4dp"
-                android:text="DEMO CONTENT"
-                android:visibility="gone" />
-
-            <TextView
-                style="@style/SupportingText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Select the floor" />
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Stepmap.Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                app:cardBackgroundColor="@color/surface">
-
-                <FrameLayout
+                <!-- Building Name -->
+                <TextView
+                    android:id="@+id/floor_building_name"
+                    style="@style/SectionTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:padding="14dp">
+                    android:fontFamily="@font/fredoka"
+                    android:text="Building Name"
+                    android:textColor="@color/primary"
+                    android:textStyle="bold" />
 
-                    <LinearLayout
+                <!-- Demo Badge -->
+                <TextView
+                    android:id="@+id/floor_demo_badge"
+                    style="@style/Widget.Stepmap.Badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@color/demo_badge_bg"
+                    android:fontFamily="@font/fredoka"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="5dp"
+                    android:text="DEMO CONTENT"
+                    android:visibility="gone" />
+
+                <!-- Instruction -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:fontFamily="@font/fredoka"
+                    android:text="Click on the floor button."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="15sp" />
+
+                <!-- Inner Floor Selection Card -->
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.Stepmap.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    app:cardBackgroundColor="@color/app_background"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@android:color/transparent"
+                    app:strokeWidth="0dp">
+
+                    <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:padding="16dp">
 
-                        <com.finalyear.stepmap.IsometricBuildingView
-                            android:id="@+id/isometric_building"
-                            android:layout_width="0dp"
-                            android:layout_height="64dp"
-                            android:layout_weight="1"
-                            android:importantForAccessibility="yes" />
-
+                        <!-- Building Illustration + Floor Buttons -->
                         <LinearLayout
-                            android:id="@+id/floor_button_list"
-                            android:layout_width="64dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical" />
-                    </LinearLayout>
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/floor_empty"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:padding="28dp"
-                        android:text="No floor entries are available."
-                        android:textColor="@color/text_secondary"
-                        android:visibility="gone" />
-                </FrameLayout>
-            </com.google.android.material.card.MaterialCardView>
+                            <com.finalyear.stepmap.IsometricBuildingView
+                                android:id="@+id/isometric_building"
+                                android:layout_width="0dp"
+                                android:layout_height="100dp"
+                                android:layout_weight="1"
+                                android:importantForAccessibility="yes" />
 
-            <TextView
-                android:id="@+id/floor_data_note"
-                style="@style/SupportingText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:lineSpacingExtra="3dp"
-                android:text="Floor information" />
+                            <LinearLayout
+                                android:id="@+id/floor_button_list"
+                                android:layout_width="72dp"
+                                android:layout_height="wrap_content"
+                                android:gravity="center"
+                                android:orientation="vertical" />
 
-        </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Empty State -->
+                        <TextView
+                            android:id="@+id/floor_empty"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/fredoka"
+                            android:gravity="center"
+                            android:padding="28dp"
+                            android:text="No floor entries are available."
+                            android:textColor="@color/text_secondary"
+                            android:textSize="15sp"
+                            android:visibility="gone" />
+
+                    </FrameLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+            </LinearLayout>
+
+        </com.google.android.material.card.MaterialCardView>
+
     </ScrollView>
+
 </LinearLayout>

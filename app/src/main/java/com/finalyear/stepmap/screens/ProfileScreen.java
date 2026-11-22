@@ -78,11 +78,14 @@ public final class ProfileScreen {
 
         ((TextView) activity.findViewById(R.id.profile_name))
                 .setText(profile.getPedName());
-        ((TextView) activity.findViewById(R.id.profile_summary)).setText(
-                "Gender  " + profile.getPedGender()
-                        + "\nAge  " + profile.getPedAge()
-                        + "\nHeight  " + profile.getPedHeightCm() + " cm"
-        );
+        ((TextView) activity.findViewById(R.id.profile_gender_value))
+                .setText(profile.getPedGender());
+
+        ((TextView) activity.findViewById(R.id.profile_age_value))
+                .setText(String.valueOf(profile.getPedAge()));
+
+        ((TextView) activity.findViewById(R.id.profile_height_value))
+                .setText(profile.getPedHeightCm() + " cm");
         activity.findViewById(R.id.profile_details_row)
                 .setOnClickListener(v -> host.showScreen(Screen.PROFILE_DETAILS, true));
         activity.findViewById(R.id.delete_profile).setOnClickListener(v ->
@@ -127,7 +130,13 @@ public final class ProfileScreen {
     private void showUnavailableProfile() {
         ((TextView) activity.findViewById(R.id.profile_name))
                 .setText("Profile unavailable");
-        ((TextView) activity.findViewById(R.id.profile_summary))
-                .setText("Saved profile details could not be loaded.");
+        ((TextView) activity.findViewById(R.id.profile_gender_value))
+                .setText("Unavailable");
+
+        ((TextView) activity.findViewById(R.id.profile_age_value))
+                .setText("Unavailable");
+
+        ((TextView) activity.findViewById(R.id.profile_height_value))
+                .setText("Unavailable");
     }
 }
