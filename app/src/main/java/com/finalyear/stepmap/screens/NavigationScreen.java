@@ -34,6 +34,9 @@ public final class NavigationScreen {
     private static final String TAG = "PDRMovement";
     private static final double CORRECTION_RADIUS_METRES = 2.0;
     private static final double AMBIGUOUS_ANCHOR_MARGIN_METRES = 0.25;
+    private static final double MAX_ROUTE_CROSS_TRACK_DISTANCE_METRES = 2.0;
+    private static final double PROJECTION_TIE_DISTANCE_METRES = 0.25;
+    private static final double PROJECTION_ROUTE_SEPARATION_METRES = 2.0;
 
     // =====================================
     // FIELDS
@@ -161,6 +164,7 @@ public final class NavigationScreen {
         state.setUserPosition(updatedPosition);
         movementPosition = updatedPosition;
         views.map.setUserPosition(updatedPosition);
+        updateDisplayedRouteForPosition(updatedPosition);
     }
 
     // =====================================
@@ -483,7 +487,133 @@ public final class NavigationScreen {
         }
         correctionAnchors = routeAnchors;
         views.map.setCalculatedRoute(calculatedRouteNodes);
+        updateDisplayedRouteForPosition(state.getUserPosition());
         return true;
+    }
+
+    // Rebuilds the visible route tail from the current position without changing the full route.
+    private void updateDisplayedRouteForPosition(Node position) {
+        if (calculatedRouteNodes.size() < 2
+                || position == null
+                || position.getCoordinate() == null) {
+            views.map.setCalculatedRoute(calculatedRouteNodes);
+            return;
+        }
+
+        Floor floor = state.getSelectedFloorRecord();
+        if (floor == null) {
+            views.map.setCalculatedRoute(calculatedRouteNodes);
+            return;
+        }
+        double metresPerPixel = floor.getMetresPerPixel();
+        if (!isFinite(metresPerPixel) || metresPerPixel <= 0.0) {
+            views.map.setCalculatedRoute(calculatedRouteNodes);
+            return;
+        }
+
+        List<Node> remainingRoute = buildRemainingRoute(
+                position.getCoordinate(),
+                metresPerPixel
+        );
+        views.map.setCalculatedRoute(remainingRoute == null
+                ? calculatedRouteNodes
+                : remainingRoute);
+    }
+
+    // Projects the position onto the nearest unambiguous route segment and returns its remaining tail.
+    private List<Node> buildRemainingRoute(MapCoordinate position, double metresPerPixel) {
+        int nearestSegmentIndex = -1;
+        double nearestDistance = Double.POSITIVE_INFINITY;
+        double secondNearestDistance = Double.POSITIVE_INFINITY;
+        double nearestRouteDistance = 0.0;
+        double secondNearestRouteDistance = 0.0;
+        double nearestProjectionX = 0.0;
+        double nearestProjectionY = 0.0;
+        double nearestSegmentFraction = 0.0;
+        double cumulativeRouteDistance = 0.0;
+
+        for (int i = 0; i < calculatedRouteNodes.size() - 1; i++) {
+            MapCoordinate start = calculatedRouteNodes.get(i).getCoordinate();
+            MapCoordinate end = calculatedRouteNodes.get(i + 1).getCoordinate();
+            if (start == null || end == null) {
+                continue;
+            }
+
+            double segmentX = end.getXCoord() - start.getXCoord();
+            double segmentY = end.getYCoord() - start.getYCoord();
+            double segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
+            if (!isFinite(segmentLengthSquared) || segmentLengthSquared <= 0.0) {
+                continue;
+            }
+
+            double fraction = ((position.getXCoord() - start.getXCoord()) * segmentX
+                    + (position.getYCoord() - start.getYCoord()) * segmentY)
+                    / segmentLengthSquared;
+            fraction = Math.max(0.0, Math.min(1.0, fraction));
+            double projectionX = start.getXCoord() + fraction * segmentX;
+            double projectionY = start.getYCoord() + fraction * segmentY;
+            double distance = Math.hypot(
+                    position.getXCoord() - projectionX,
+                    position.getYCoord() - projectionY
+            );
+            double segmentLength = Math.sqrt(segmentLengthSquared);
+            double routeDistance = cumulativeRouteDistance + fraction * segmentLength;
+
+            if (distance < nearestDistance) {
+                secondNearestDistance = nearestDistance;
+                secondNearestRouteDistance = nearestRouteDistance;
+                nearestDistance = distance;
+                nearestRouteDistance = routeDistance;
+                nearestSegmentIndex = i;
+                nearestSegmentFraction = fraction;
+                nearestProjectionX = projectionX;
+                nearestProjectionY = projectionY;
+            } else if (distance < secondNearestDistance) {
+                secondNearestDistance = distance;
+                secondNearestRouteDistance = routeDistance;
+            }
+
+            cumulativeRouteDistance += segmentLength;
+        }
+
+        if (nearestSegmentIndex < 0
+                || nearestDistance * metresPerPixel > MAX_ROUTE_CROSS_TRACK_DISTANCE_METRES) {
+            return null;
+        }
+        if (secondNearestDistance < Double.POSITIVE_INFINITY
+                && (secondNearestDistance - nearestDistance) * metresPerPixel
+                <= PROJECTION_TIE_DISTANCE_METRES
+                && Math.abs(secondNearestRouteDistance - nearestRouteDistance) * metresPerPixel
+                > PROJECTION_ROUTE_SEPARATION_METRES) {
+            return null;
+        }
+
+        List<Node> remainingRoute = new ArrayList<>();
+        if (nearestSegmentFraction <= 1.0e-9) {
+            remainingRoute.addAll(calculatedRouteNodes.subList(
+                    nearestSegmentIndex,
+                    calculatedRouteNodes.size()
+            ));
+        } else if (nearestSegmentFraction >= 1.0 - 1.0e-9) {
+            remainingRoute.addAll(calculatedRouteNodes.subList(
+                    nearestSegmentIndex + 1,
+                    calculatedRouteNodes.size()
+            ));
+        } else {
+            Node segmentStart = calculatedRouteNodes.get(nearestSegmentIndex);
+            remainingRoute.add(new Node(
+                    "__ROUTE_TAIL_START__",
+                    "Route tail start",
+                    new MapCoordinate(nearestProjectionX, nearestProjectionY),
+                    segmentStart.getNodeType(),
+                    segmentStart.getFloorId()
+            ));
+            remainingRoute.addAll(calculatedRouteNodes.subList(
+                    nearestSegmentIndex + 1,
+                    calculatedRouteNodes.size()
+            ));
+        }
+        return remainingRoute;
     }
 
     // =====================================
