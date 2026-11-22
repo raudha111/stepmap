@@ -32,8 +32,6 @@ public final class ProfileInputUtils {
             id = setup ? R.id.setup_gender_male : R.id.gender_male;
         } else if ("Female".equals(gender)) {
             id = setup ? R.id.setup_gender_female : R.id.gender_female;
-        } else if ("Other".equals(gender)) {
-            id = setup ? R.id.setup_gender_other : R.id.gender_other;
         } else {
             id = -1;
         }
@@ -50,9 +48,6 @@ public final class ProfileInputUtils {
         }
         if (id == R.id.gender_female || id == R.id.setup_gender_female) {
             return "Female";
-        }
-        if (id == R.id.gender_other || id == R.id.setup_gender_other) {
-            return "Other";
         }
 
         return "";
