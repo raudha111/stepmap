@@ -278,7 +278,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         floor.putNull("FLOOR_PIN");
         floor.put("FLOOR_MAP_WIDTH_PX", 6069);
         floor.put("FLOOR_MAP_HEIGHT_PX", 4233);
-        floor.put("FLOOR_METRES_PER_PIXEL", 0.050525);
+        floor.put("FLOOR_METRES_PER_PIXEL", 0.01828554);
         floor.put("FK_BUILD_ID", "build001");
         floor.put("FK_ADMIN_ID", "adm001");
 

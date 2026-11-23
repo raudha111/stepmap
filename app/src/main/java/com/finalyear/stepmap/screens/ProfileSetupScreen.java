@@ -95,12 +95,18 @@ public class ProfileSetupScreen {
             title.setText("What should we call you?");
             subtitle.setText("Set up your profile to continue. No account is needed.");
 
-            ((TextInputEditText) activity.findViewById(R.id.setup_name))
-                    .setText(appState.getSetupName());
+            TextInputEditText nameInput =
+                    activity.findViewById(R.id.setup_name);
+
+            nameInput.setFilters(new android.text.InputFilter[] {
+                    new android.text.InputFilter.LengthFilter(50)
+            });
+
+            nameInput.setText(appState.getSetupName());
 
         } else if (step == 1) {
             title.setText("A little about you");
-            subtitle.setText("Add the details requested for your navigation profile.");
+            subtitle.setText("It would help to calibrate step lengths.");
 
             ((TextInputEditText) activity.findViewById(R.id.setup_age))
                     .setText(appState.getSetupAge());
@@ -195,11 +201,12 @@ public class ProfileSetupScreen {
     // Saves the currently visible setup fields into the temporary AppState draft.
     public void captureFields() {
         if (appState.getSetupStep() == 0) {
-            TextInputEditText nameInput = activity.findViewById(R.id.setup_name);
+            TextInputEditText nameInput =
+                    activity.findViewById(R.id.setup_name);
 
-            nameInput.setText(appState.getSetupName());
-            InputUtils.setAlphabeticInputFilter(nameInput, 50);
-
+            if (nameInput != null) {
+                appState.setSetupName(InputUtils.value(nameInput));
+            }
         } else if (appState.getSetupStep() == 1) {
             TextInputEditText age = activity.findViewById(R.id.setup_age);
 

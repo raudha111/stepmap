@@ -307,9 +307,28 @@ public class WalkPathAuthoringScreen {
         IntermediateNodeGenerator generator =
                 new IntermediateNodeGenerator(metadata.getMetrePerPixel());
 
-        List<MapCoordinate> coordinates = generator.generate(
-                startNode.getCoordinate(),
-                endNode.getCoordinate()
+        // Temporary logging
+        MapCoordinate start = startNode.getCoordinate();
+        MapCoordinate end = endNode.getCoordinate();
+
+        double dx = end.getXCoord() - start.getXCoord();
+        double dy = end.getYCoord() - start.getYCoord();
+
+        double pixelDistance = Math.sqrt(dx * dx + dy * dy);
+        double distanceMetres = pixelDistance * metadata.getMetrePerPixel();
+
+        android.util.Log.d("PATH_SCALE",
+                "Start: (" + start.getXCoord() + ", " + start.getYCoord() + ")"
+                        + "\nEnd: (" + end.getXCoord() + ", " + end.getYCoord() + ")"
+                        + "\nPixel distance: " + pixelDistance
+                        + "\nMetres per pixel: " + metadata.getMetrePerPixel()
+                        + "\nCalculated distance: " + distanceMetres + " m"
+        );
+
+        List<MapCoordinate> coordinates = generator.generate(start, end);
+
+        android.util.Log.d("PATH_SCALE",
+                "Generated intermediate nodes: " + coordinates.size()
         );
 
         for (MapCoordinate coordinate : coordinates) {

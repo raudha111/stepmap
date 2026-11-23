@@ -144,7 +144,8 @@
                         android:gravity="center_vertical"
                         android:paddingHorizontal="14dp"
                         android:text="Male"
-                        android:textColor="@color/text_primary" />
+                        android:textColor="@color/gender_chip_text"
+                        />
 
                     <com.google.android.material.radiobutton.MaterialRadioButton
                         android:id="@+id/setup_gender_female"
@@ -157,20 +158,9 @@
                         android:gravity="center_vertical"
                         android:paddingHorizontal="14dp"
                         android:text="Female"
-                        android:textColor="@color/text_primary" />
+                        android:textColor="@color/gender_chip_text"
+                        />
 
-                    <com.google.android.material.radiobutton.MaterialRadioButton
-                        android:id="@+id/setup_gender_other"
-                        android:layout_width="match_parent"
-                        android:layout_height="56dp"
-                        android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_white_rounded"
-                        android:buttonTint="@color/primary"
-                        android:fontFamily="@font/fredoka"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="14dp"
-                        android:text="Other"
-                        android:textColor="@color/text_primary" />
                 </RadioGroup>
 
                 <com.google.android.material.textfield.TextInputLayout
