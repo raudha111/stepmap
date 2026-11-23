@@ -3,6 +3,7 @@ package com.finalyear.stepmap.screens;
 import android.app.Activity;
 import android.util.Log;
 import android.widget.TextView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import com.finalyear.stepmap.FloorPlanView;
 import com.finalyear.stepmap.R;
@@ -37,6 +38,7 @@ public final class NavigationScreen {
     private static final double MAX_ROUTE_CROSS_TRACK_DISTANCE_METRES = 2.0;
     private static final double ROUTE_SEGMENT_SWITCH_MARGIN_METRES = 0.25;
     private static final double PROJECTION_ROUTE_SEPARATION_METRES = 2.0;
+    private static final double ARRIVAL_THRESHOLD_METRES = 1.5;
 
     // =====================================
     // FIELDS
@@ -64,6 +66,9 @@ public final class NavigationScreen {
     private List<Node> correctionAnchors = Collections.emptyList();
     private List<Node> activeRouteNodes = Collections.emptyList();
     private final Set<String> suppressedAnchorIds = new HashSet<>();
+    private String arrivalDestinationId;
+    private int consecutiveArrivalUpdates;
+    private boolean arrivalDialogShown;
 
     // =====================================
     // CONSTRUCTOR
@@ -164,6 +169,7 @@ public final class NavigationScreen {
         movementPosition = updatedPosition;
         views.map.setUserPosition(updatedPosition);
         updateDisplayedRouteForPosition(updatedPosition);
+        updateArrivalStatus(updatedPosition);
     }
 
     // =====================================
@@ -220,6 +226,7 @@ public final class NavigationScreen {
         correctionAnchors = Collections.emptyList();
         activeRouteNodes = Collections.emptyList();
         suppressedAnchorIds.clear();
+        resetArrivalTracking();
         if (selectedPosition == null
                 || selectedPosition.getCoordinate() == null
                 || floor == null
@@ -313,6 +320,7 @@ public final class NavigationScreen {
             fail("Selected destination is not a persisted room node on this floor.");
             return;
         }
+        updateArrivalDestination(destination.getNodeId());
 
         views.destination.setText(
                 destination.getName() == null || destination.getName().trim().isEmpty()
@@ -492,6 +500,78 @@ public final class NavigationScreen {
         views.map.setCalculatedRoute(remainingRoute == null
                 ? calculatedRouteNodes
                 : remainingRoute);
+    }
+
+    // Confirms arrival after two consecutive position updates inside the destination radius.
+    private void updateArrivalStatus(Node position) {
+        Node selectedDestination = state.getSelectedDestinationNode();
+        if (selectedDestination == null || selectedDestination.getNodeId() == null) {
+            consecutiveArrivalUpdates = 0;
+            return;
+        }
+        updateArrivalDestination(selectedDestination.getNodeId());
+
+        Node routeEndpoint = calculatedRouteNodes.isEmpty()
+                ? null : calculatedRouteNodes.get(calculatedRouteNodes.size() - 1);
+        if (position == null
+                || position.getCoordinate() == null
+                || routeEndpoint == null
+                || !selectedDestination.getNodeId().equals(
+                        routeEndpoint.getNodeId())
+                || !movementFloorId.equals(position.getFloorId())) {
+            consecutiveArrivalUpdates = 0;
+            return;
+        }
+
+        Floor floor = state.getSelectedFloorRecord();
+        if (floor == null
+                || !movementFloorId.equals(floor.getFloorId())
+                || !movementFloorId.equals(routeEndpoint.getFloorId())
+                || routeEndpoint.getCoordinate() == null) {
+            consecutiveArrivalUpdates = 0;
+            return;
+        }
+
+        double scale = floor.getMetresPerPixel();
+        double deltaX = position.getCoordinate().getXCoord()
+                - routeEndpoint.getCoordinate().getXCoord();
+        double deltaY = position.getCoordinate().getYCoord()
+                - routeEndpoint.getCoordinate().getYCoord();
+        double distanceMetres = Math.hypot(deltaX, deltaY) * scale;
+        if (!isFinite(scale) || scale <= 0.0 || !isFinite(distanceMetres)) {
+            consecutiveArrivalUpdates = 0;
+            return;
+        }
+
+        if (distanceMetres <= ARRIVAL_THRESHOLD_METRES) {
+            consecutiveArrivalUpdates++;
+        } else {
+            consecutiveArrivalUpdates = 0;
+        }
+
+        if (consecutiveArrivalUpdates >= 2 && !arrivalDialogShown) {
+            arrivalDialogShown = true;
+            new MaterialAlertDialogBuilder(activity)
+                    .setMessage("You've arrived at your destination!")
+                    .setPositiveButton("OK", (dialog, which) -> dialog.dismiss())
+                    .show();
+        }
+    }
+
+    // Resets arrival confirmation when a new movement session starts.
+    private void resetArrivalTracking() {
+        arrivalDestinationId = null;
+        consecutiveArrivalUpdates = 0;
+        arrivalDialogShown = false;
+    }
+
+    // Starts fresh arrival confirmation when the selected destination changes.
+    private void updateArrivalDestination(String destinationId) {
+        if (!destinationId.equals(arrivalDestinationId)) {
+            arrivalDestinationId = destinationId;
+            consecutiveArrivalUpdates = 0;
+            arrivalDialogShown = false;
+        }
     }
 
     // Projects the position onto the nearest unambiguous route segment and returns its remaining tail.
