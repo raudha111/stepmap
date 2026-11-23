@@ -11,13 +11,13 @@
         android:layout_width="match_parent"
         android:layout_height="580dp">
 
+        <!-- Back button -->
         <com.finalyear.stepmap.FloorPlanView
             android:id="@+id/navigation_map"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:importantForAccessibility="yes" />
 
-        <!-- Back button -->
         <ImageButton
             android:id="@+id/navigation_back"
             android:layout_width="48dp"
@@ -47,7 +47,12 @@
 
         <!-- Arrival banner overlays the bottom of the map -->
         <include
+            android:id="@+id/arrival_banner"
             layout="@layout/layout_arrival_banner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="40dp"
             android:visibility="gone" />
 
     </FrameLayout>

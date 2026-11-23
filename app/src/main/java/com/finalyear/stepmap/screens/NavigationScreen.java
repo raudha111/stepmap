@@ -3,7 +3,6 @@ package com.finalyear.stepmap.screens;
 import android.app.Activity;
 import android.util.Log;
 import android.widget.TextView;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import com.finalyear.stepmap.FloorPlanView;
 import com.finalyear.stepmap.R;
@@ -14,7 +13,6 @@ import com.finalyear.stepmap.data.ProfileRepository;
 import com.finalyear.stepmap.data.RoomRepository;
 import com.finalyear.stepmap.data.WalkPathRepository;
 import com.finalyear.stepmap.dialogs.DialogManager;
-import com.finalyear.stepmap.model.Building;
 import com.finalyear.stepmap.model.Floor;
 import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.model.Node;
@@ -22,6 +20,7 @@ import com.finalyear.stepmap.model.Pedestrian;
 import com.finalyear.stepmap.model.Room;
 import com.finalyear.stepmap.pdr.PDRMovement;
 import com.finalyear.stepmap.state.AppState;
+import android.view.View;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,7 +37,7 @@ public final class NavigationScreen {
     private static final double MAX_ROUTE_CROSS_TRACK_DISTANCE_METRES = 2.0;
     private static final double ROUTE_SEGMENT_SWITCH_MARGIN_METRES = 0.25;
     private static final double PROJECTION_ROUTE_SEPARATION_METRES = 2.0;
-    private static final double ARRIVAL_THRESHOLD_METRES = 1.5;
+    private static final double ARRIVAL_THRESHOLD_METRES = 2.5;
 
     // =====================================
     // FIELDS
@@ -180,7 +179,8 @@ public final class NavigationScreen {
     private Views bindViews() {
         return new Views(
                 activity.findViewById(R.id.navigation_map),
-                activity.findViewById(R.id.navigation_destination)
+                activity.findViewById(R.id.navigation_destination),
+                activity.findViewById(R.id.arrival_banner)
         );
     }
 
@@ -279,10 +279,24 @@ public final class NavigationScreen {
 
         activity.findViewById(R.id.stop_navigation)
                 .setOnClickListener(v -> dialogs.showConfirmation(
-                        "Leave navigation display?",
-                        "No navigation session is active. Return to the floor search?",
+                        "Leave navigation?",
+                        "Return to the floor search?",
                         "Return",
-                        host::navigateBack));
+                        this::stopNavigation
+                ));
+    }
+
+    // Ends the navigation session and clears the selected destination and starting position.
+    private void stopNavigation() {
+        state.setSelectedDestinationNode(null);
+        state.setUserPosition(null);
+
+        resetArrivalTracking();
+        movementReady = false;
+        movementPosition = null;
+        movementFloorId = null;
+
+        host.navigateBack();
     }
 
     // =====================================
@@ -551,10 +565,8 @@ public final class NavigationScreen {
 
         if (consecutiveArrivalUpdates >= 2 && !arrivalDialogShown) {
             arrivalDialogShown = true;
-            new MaterialAlertDialogBuilder(activity)
-                    .setMessage("You've arrived at your destination!")
-                    .setPositiveButton("OK", (dialog, which) -> dialog.dismiss())
-                    .show();
+            views.arrivalBanner.setVisibility(View.VISIBLE);
+            Log.i(TAG, "Arrival confirmed at destination: " + arrivalDestinationId);
         }
     }
 
@@ -563,6 +575,10 @@ public final class NavigationScreen {
         arrivalDestinationId = null;
         consecutiveArrivalUpdates = 0;
         arrivalDialogShown = false;
+
+        if (views != null && views.arrivalBanner != null) {
+            views.arrivalBanner.setVisibility(View.GONE);
+        }
     }
 
     // Starts fresh arrival confirmation when the selected destination changes.
@@ -571,6 +587,10 @@ public final class NavigationScreen {
             arrivalDestinationId = destinationId;
             consecutiveArrivalUpdates = 0;
             arrivalDialogShown = false;
+
+            if (views != null && views.arrivalBanner != null) {
+                views.arrivalBanner.setVisibility(View.GONE);
+            }
         }
     }
 
@@ -753,12 +773,12 @@ public final class NavigationScreen {
     private static final class Views {
         final FloorPlanView map;
         final TextView destination;
+        final View arrivalBanner;
 
-        // Stores the bound screen references.
-        Views(FloorPlanView map, TextView destination) {
+        Views(FloorPlanView map, TextView destination, View arrivalBanner) {
             this.map = map;
             this.destination = destination;
+            this.arrivalBanner = arrivalBanner;
         }
-
     }
 }
