@@ -7,6 +7,7 @@
     android:background="@color/app_background"
     android:orientation="vertical">
 
+    <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="60dp"
@@ -32,7 +33,9 @@
                 style="@style/ScreenTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Floor plan" />
+                android:fontFamily="@font/fredoka"
+                android:text="Floor plan"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/floor_context"
@@ -40,19 +43,29 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:fontFamily="@font/fredoka"
                 android:maxLines="1"
-                android:text="Building · Floor" />
+                android:text="Building · Floor"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <ImageButton
-            android:id="@+id/node_authoring_button"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Open node authoring"
-            android:padding="12dp"
-            android:src="@android:drawable/ic_menu_manage"
-            app:tint="@color/text_primary" />
+        <FrameLayout
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/bg_lavender_rounded">
+
+            <ImageButton
+                android:id="@+id/node_authoring_button"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Open node authoring"
+                android:padding="12dp"
+                android:src="@android:drawable/ic_menu_manage"
+                app:tint="@color/text_primary" />
+
+        </FrameLayout>
 
     </LinearLayout>
 
@@ -66,40 +79,55 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingBottom="20dp">
+            android:orientation="vertical">
 
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="300dp"
-                android:layout_marginTop="8dp">
-
-                <com.finalyear.stepmap.FloorPlanView
-                    android:id="@+id/floorPlanView"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-
-                <TextView
-                    android:id="@+id/floor_plan_status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="top|center_horizontal"
-                    android:layout_margin="12dp"
-                    android:background="@drawable/bg_status_pill"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="8dp"
-                    android:text="Floor plan status"
-                    android:textColor="@color/text_primary"
-                    android:textSize="12sp" />
-
-            </FrameLayout>
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Stepmap.Card"
+            <!-- Floor plan section -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp">
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="300dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_white_rounded"
+                    android:clipToOutline="true">
+
+                    <com.finalyear.stepmap.FloorPlanView
+                        android:id="@+id/floorPlanView"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <TextView
+                        android:id="@+id/floor_plan_status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="top|center_horizontal"
+                        android:layout_margin="12dp"
+                        android:background="@drawable/bg_white_rounded"
+                        android:fontFamily="@font/fredoka"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp"
+                        android:text="Floor plan status"
+                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                </FrameLayout>
+
+            </LinearLayout>
+
+            <!-- Lavender navigation panel: separate from floor plan margins -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_lavender_panel"
+                android:paddingHorizontal="14dp"
+                android:paddingTop="8dp"
+                android:orientation="vertical">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -107,86 +135,106 @@
                     android:orientation="vertical"
                     android:padding="18dp">
 
+                    <!-- From -->
                     <TextView
                         style="@style/SectionTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Your Position" />
+                        android:fontFamily="@font/fredoka"
+                        android:text="From"
+                        android:textStyle="bold" />
 
-                    <TextView
-                        style="@style/SupportingText"
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:text="Select and confirm your current position on the map." />
+                        android:layout_height="52dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_white_rounded"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/select_start_node"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:layout_marginTop="12dp"
-                        android:text="Select your position" />
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_marginEnd="10dp"
+                            android:contentDescription="Your position"
+                            android:src="@drawable/ic_location_pin"
+                            app:tint="@color/secondary" />
 
-                    <TextView
-                        android:id="@+id/start_node_state"
-                        style="@style/SupportingText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="7dp"
-                        android:text="No starting position selected" />
+                        <TextView
+                            android:id="@+id/start_node_state"
+                            style="@style/SupportingText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/fredoka"
+                            android:text="Tap the floor plan to select your position."
+                            android:textStyle="bold" />
+
+                    </LinearLayout>
 
                     <View
                         style="@style/Divider"
                         android:layout_marginVertical="16dp" />
 
+                    <!-- To -->
                     <TextView
                         style="@style/SectionTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Destination" />
+                        android:fontFamily="@font/fredoka"
+                        android:text="To"
+                        android:textStyle="bold" />
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/destination_layout"
-                        style="@style/Widget.Stepmap.FormField"
+                        style="@style/Widget.Stepmap.SearchField"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:hint="Search room on this floor"
-                        app:startIconDrawable="@android:drawable/ic_menu_search">
+                        app:boxStrokeColor="@android:color/transparent"
+                        app:boxStrokeWidth="0dp"
+                        app:boxStrokeWidthFocused="0dp"
+                        app:startIconDrawable="@null"
+                        app:endIconMode="custom"
+                        app:endIconDrawable="@drawable/ic_search"
+                        app:endIconContentDescription="Search"
+                        app:endIconTint="@color/primary">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/destination_input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:hint="Search room on this floor"
                             android:imeOptions="actionSearch"
                             android:inputType="textCapWords"
-                            android:singleLine="true" />
+                            android:singleLine="true"
+                            android:textColor="@color/text_primary"
+                            android:textColorHint="@color/text_secondary"
+                            android:fontFamily="@font/fredoka"
+                            android:textFontWeight="500" />
+
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/search_destination"
-                        android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:layout_marginTop="10dp"
-                        android:text="Search rooms" />
-
-                    <TextView
-                        style="@style/SupportingText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Choose a room from the search results to highlight it on the floor plan." />
-
+                    <!-- Go -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/navigation_preview_button"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:layout_marginTop="14dp"
-                        android:text="Start Navigation" />
+                        android:fontFamily="@font/fredoka"
+                        android:text="Go"
+                        android:textColor="@android:color/white"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="#61116A"
+                        app:cornerRadius="14dp" />
+
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+
+            </LinearLayout>
+
         </LinearLayout>
+
     </ScrollView>
+
 </LinearLayout>

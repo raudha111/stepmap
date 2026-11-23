@@ -40,17 +40,12 @@
         </LinearLayout>
 
         <!-- Lavender Panel -->
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Widget.Stepmap.Card"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            app:cardBackgroundColor="@color/primary_container"
-            app:cardCornerRadius="36dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@android:color/transparent"
-            app:strokeWidth="0dp">
+            android:background="@drawable/bg_lavender_panel"
+            android:orientation="vertical">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -340,7 +335,7 @@
 
             </LinearLayout>
 
-        </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
 
         <!-- Bottom Spacing -->
         <View

@@ -1,7 +1,13 @@
+
 package com.finalyear.stepmap.screens;
 
 import android.app.Activity;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.ArrayAdapter;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import com.finalyear.stepmap.FloorPlanView;
@@ -26,7 +32,9 @@ import com.google.android.material.textfield.TextInputEditText;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Coordinates floor search, visual position selection, and navigation handoff. */
+/**
+ * Coordinates floor search, visual position selection, and navigation handoff.
+ */
 public final class SearchScreen {
 
     // =====================================
@@ -44,10 +52,9 @@ public final class SearchScreen {
     private FloorPlanView floorPlanView;
 
     // =====================================
-    // CONSTRUCTORS
+    // CONSTRUCTOR
     // =====================================
 
-    // Creates the screen controller with its UI, state, data, and navigation dependencies.
     public SearchScreen(
             Activity activity,
             AppState state,
@@ -70,29 +77,53 @@ public final class SearchScreen {
     // PUBLIC METHODS
     // =====================================
 
-    // Binds screen views, restores state, and configures user interactions.
+    /**
+     * Initializes the Search screen and connects its components.
+     */
     public void bind() {
+        bindNavigation();
+
+        Building building = state.getSelectedBuilding();
+        String floor = state.getSelectedFloor();
+        String currentFloorKey = state.getSelectedFloorId();
+
+        bindFloorContext(building, floor);
+        setupFloorPlan(building, floor);
+        setupUserPosition(currentFloorKey);
+        setupDestinationSearch(currentFloorKey);
+        bindNavigationPreview(currentFloorKey);
+    }
+
+    // =====================================
+    // SCREEN SETUP
+    // =====================================
+
+    /**
+     * Connects the screen navigation buttons.
+     */
+    private void bindNavigation() {
         activity.findViewById(R.id.back_button)
                 .setOnClickListener(v -> host.navigateBack());
 
         activity.findViewById(R.id.node_authoring_button)
-                .setOnClickListener(v -> host.showScreen(Screen.NODE_AUTHORING, true));
+                .setOnClickListener(v ->
+                        host.showScreen(Screen.NODE_AUTHORING, true));
+    }
 
-        Building building = state.getSelectedBuilding();
-        String floor = state.getSelectedFloor();
+    /**
+     * Displays the selected building and floor information.
+     */
+    private void bindFloorContext(Building building, String floor) {
+        TextView floorContext =
+                activity.findViewById(R.id.floor_context);
 
-        TextView floorContext = activity.findViewById(R.id.floor_context);
         floorContext.setText(
                 (building == null ? "Selected floor" : building.buildName)
                         + " · Floor " + floor
         );
 
-        floorPlanView = activity.findViewById(R.id.floorPlanView);
-        floorPlanView.clearSearchResultHighlight();
-
-        loadFloorData(building, floor);
-
-        TextView mapStatus = activity.findViewById(R.id.floor_plan_status);
+        TextView mapStatus =
+                activity.findViewById(R.id.floor_plan_status);
 
         boolean realTarget = building != null
                 && !building.demo
@@ -108,24 +139,45 @@ public final class SearchScreen {
         }
 
         mapStatus.setVisibility(View.GONE);
+    }
 
-        MaterialButton selectPosition = activity.findViewById(R.id.select_start_node);
-        TextView startNodeState = activity.findViewById(R.id.start_node_state);
+    /**
+     * Initializes the floor plan and loads its saved data.
+     */
+    private void setupFloorPlan(Building building, String floor) {
+        floorPlanView = activity.findViewById(R.id.floorPlanView);
 
-        final String currentFloorKey = state.getSelectedFloorId();
+        floorPlanView.clearSearchResultHighlight();
+
+        loadFloorData(building, floor);
+    }
+
+    /**
+     * Restores the user's visual position and configures position placement.
+     */
+    private void setupUserPosition(String currentFloorKey) {
+        TextView startNodeState =
+                activity.findViewById(R.id.start_node_state);
+
         Node savedUserPosition = state.getUserPosition();
 
         if (savedUserPosition != null
                 && currentFloorKey != null
                 && currentFloorKey.equals(savedUserPosition.getFloorId())) {
+
             floorPlanView.setUserPosition(savedUserPosition);
+
             startNodeState.setText("Your position has been selected.");
-            selectPosition.setText("Change your position");
+
         } else {
             state.clearUserPosition();
             floorPlanView.setUserPosition(null);
-            startNodeState.setText("No starting position selected");
+
+            startNodeState.setText("Tap the floor plan to select your position.");
         }
+
+        // Allow the user to place or change their position at any time.
+        floorPlanView.setUserPositionPlacementEnabled(true);
 
         floorPlanView.setOnUserPositionPlacedListener(coordinate -> {
             Node newUserPosition = new Node(
@@ -138,195 +190,300 @@ public final class SearchScreen {
 
             state.setUserPosition(newUserPosition);
             floorPlanView.setUserPosition(newUserPosition);
-            floorPlanView.setUserPositionPlacementEnabled(false);
 
             startNodeState.setText("Your position has been selected.");
-            selectPosition.setText("Change your position");
         });
+    }
 
-        selectPosition.setOnClickListener(v -> {
-            if (currentFloorKey == null) {
-                dialogs.showError(
-                        "Floor unavailable",
-                        "Select a building and floor first."
-                );
-                return;
-            }
+    /**
+     * Restores the destination and configures the search input.
+     * Searching is triggered through the keyboard Search action.
+     */
+    private void setupDestinationSearch(String currentFloorKey) {
+        TextInputEditText destination =
+                activity.findViewById(R.id.destination_input);
 
-            floorPlanView.setUserPositionPlacementEnabled(true);
-
-            startNodeState.setText(
-                    "Tap anywhere on the floor plan to place your position."
-            );
-
-            selectPosition.setText("Tap map to place position");
-        });
-
-        TextInputEditText destination = activity.findViewById(R.id.destination_input);
-        Node savedDestination = state.getSelectedDestinationNode();
-        if (savedDestination != null
-                && currentFloorKey != null
-                && currentFloorKey.equals(savedDestination.getFloorId())) {
-            Node restoredDestination = nodeRepository.findNode(savedDestination.getNodeId());
-            if (restoredDestination != null
-                    && currentFloorKey.equals(restoredDestination.getFloorId())
-                    && "ROOM".equals(restoredDestination.getNodeType())) {
-                state.setSelectedDestinationNode(restoredDestination);
-                state.setSelectedDestination(restoredDestination.getName());
-                state.setDestinationQuery(restoredDestination.getName());
-                destination.setText(restoredDestination.getName());
-                floorPlanView.setSearchResultNodeId(restoredDestination.getNodeId());
-                floorPlanView.focusOnNode(restoredDestination);
-            } else {
-                clearSelectedDestination();
-                destination.setText("");
-            }
-        } else {
-            if (savedDestination != null) {
-                clearSelectedDestination();
-            }
-            destination.setText(state.getDestinationQuery());
-        }
+        restoreDestination(destination, currentFloorKey);
 
         destination.addTextChangedListener(
                 InputUtils.simpleWatcher(s -> {
                     state.setDestinationQuery(s.toString());
+
                     floorPlanView.clearSearchResultHighlight();
                     state.clearSelectedDestinationNode();
                     state.setSelectedDestination("");
                 })
         );
 
-        activity.findViewById(R.id.search_destination)
-                .setOnClickListener(v -> {
-                    InputUtils.hideKeyboard(activity, v);
-                    floorPlanView.clearSearchResultHighlight();
+        destination.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH
+                    || actionId == EditorInfo.IME_ACTION_DONE
+                    || actionId == EditorInfo.IME_ACTION_GO) {
 
-                    String query = InputUtils.value(destination).trim();
+                InputUtils.hideKeyboard(activity, v);
+                searchDestination(destination, currentFloorKey);
 
-                    if (query.isEmpty()) {
-                        dialogs.showError(
-                                "Enter a destination",
-                                "Type a room name before searching."
-                        );
-                        return;
-                    }
-
-                    if (currentFloorKey == null) {
-                        dialogs.showError(
-                                "Floor unavailable",
-                                "Select a building and floor first."
-                        );
-                        return;
-                    }
-
-                    List<Node> matchingRooms = new ArrayList<>();
-
-                    for (Room room : roomRepository.searchRooms(currentFloorKey, query)) {
-                        Node roomNode = nodeRepository.findNode(room.getNodeId());
-
-                        if (roomNode != null) {
-                            matchingRooms.add(roomNode);
-                        }
-                    }
-
-                    if (matchingRooms.isEmpty()) {
-                        dialogs.showError(
-                                "No rooms found",
-                                "No room matching \"" + query
-                                        + "\" exists in the selected floor."
-                        );
-                        return;
-                    }
-
-                    String[] roomNames = new String[matchingRooms.size()];
-
-                    for (int i = 0; i < matchingRooms.size(); i++) {
-                        roomNames[i] = matchingRooms.get(i).getName();
-                    }
-
-                    new MaterialAlertDialogBuilder(activity)
-                            .setTitle("Select a room")
-                            .setItems(roomNames, (dialog, which) -> {
-                                Node selectedRoom = matchingRooms.get(which);
-
-                                destination.setText(selectedRoom.getName());
-                                state.setSelectedDestinationNode(selectedRoom);
-                                state.setSelectedDestination(selectedRoom.getName());
-
-                                floorPlanView.setSearchResultNodeId(
-                                        selectedRoom.getNodeId()
-                                );
-                                floorPlanView.focusOnNode(selectedRoom);
-                            })
-                            .setNegativeButton("Cancel", null)
-                            .show();
-                });
-
-        MaterialButton preview = activity.findViewById(R.id.navigation_preview_button);
-
-        preview.setOnClickListener(v -> {
-            Node selectedRoom = state.getSelectedDestinationNode();
-
-            if (selectedRoom == null) {
-                dialogs.showError(
-                        "No destination selected",
-                        "Search for a room and select it first."
-                );
-                return;
+                return true;
             }
 
-            if (currentFloorKey == null
-                    || state.getSelectedFloorRecord() == null
-                    || !currentFloorKey.equals(state.getSelectedFloorRecord().getFloorId())) {
-                dialogs.showError(
-                        "Floor unavailable",
-                        "Select a database-backed floor before starting navigation."
-                );
-                return;
-            }
-
-            Node visualUserPosition = state.getUserPosition();
-
-            if (visualUserPosition == null
-                    || !currentFloorKey.equals(visualUserPosition.getFloorId())
-                    || !"USER_POSITION".equals(visualUserPosition.getNodeType())) {
-                dialogs.showError(
-                        "Select a visual position",
-                        "Select your visual user-position placeholder on this floor first. "
-                                + "It is not verified and will not be treated as a route start."
-                );
-                return;
-            }
-
-            if (!currentFloorKey.equals(selectedRoom.getFloorId())
-                    || !"ROOM".equals(selectedRoom.getNodeType())) {
-                state.clearSelectedDestinationNode();
-                state.setSelectedDestination("");
-
-                dialogs.showError(
-                        "Invalid destination",
-                        "The selected room does not belong to this floor."
-                );
-                return;
-            }
-
-            host.showScreen(Screen.NAVIGATION, true);
+            return false;
         });
     }
 
+    /**
+     * Connects the navigation preview button.
+     */
+    private void bindNavigationPreview(String currentFloorKey) {
+        MaterialButton preview =
+                activity.findViewById(R.id.navigation_preview_button);
+
+        preview.setOnClickListener(v ->
+                validateNavigation(currentFloorKey));
+    }
+
     // =====================================
-    // PRIVATE HELPERS
+    // DESTINATION
     // =====================================
 
-    // Clears a destination that no longer belongs to the selected floor.
+    /**
+     * Restores a previously selected destination when it belongs to this floor.
+     */
+    private void restoreDestination(
+            TextInputEditText destination,
+            String currentFloorKey
+    ) {
+        Node savedDestination = state.getSelectedDestinationNode();
+
+        if (savedDestination != null
+                && currentFloorKey != null
+                && currentFloorKey.equals(savedDestination.getFloorId())) {
+
+            Node restoredDestination =
+                    nodeRepository.findNode(savedDestination.getNodeId());
+
+            if (restoredDestination != null
+                    && currentFloorKey.equals(restoredDestination.getFloorId())
+                    && "ROOM".equals(restoredDestination.getNodeType())) {
+
+                state.setSelectedDestinationNode(restoredDestination);
+                state.setSelectedDestination(restoredDestination.getName());
+                state.setDestinationQuery(restoredDestination.getName());
+
+                destination.setText(restoredDestination.getName());
+
+                floorPlanView.setSearchResultNodeId(
+                        restoredDestination.getNodeId()
+                );
+
+                floorPlanView.focusOnNode(restoredDestination);
+
+            } else {
+                clearSelectedDestination();
+                destination.setText("");
+            }
+
+        } else {
+            if (savedDestination != null) {
+                clearSelectedDestination();
+            }
+
+            destination.setText(state.getDestinationQuery());
+        }
+    }
+
+    /**
+     * Searches rooms on the selected floor and displays matching destinations.
+     */
+    private void searchDestination(
+            TextInputEditText destination,
+            String currentFloorKey
+    ) {
+        floorPlanView.clearSearchResultHighlight();
+
+        String query = InputUtils.value(destination).trim();
+
+        if (query.isEmpty()) {
+            dialogs.showError(
+                    "Enter a destination",
+                    "Type a room name before searching."
+            );
+            return;
+        }
+
+        if (currentFloorKey == null) {
+            dialogs.showError(
+                    "Floor unavailable",
+                    "Select a building and floor first."
+            );
+            return;
+        }
+
+        List<Node> matchingRooms = new ArrayList<>();
+
+        for (Room room : roomRepository.searchRooms(currentFloorKey, query)) {
+            Node roomNode = nodeRepository.findNode(room.getNodeId());
+
+            if (roomNode != null) {
+                matchingRooms.add(roomNode);
+            }
+        }
+
+        if (matchingRooms.isEmpty()) {
+            dialogs.showError(
+                    "No rooms found",
+                    "No room matching \"" + query
+                            + "\" exists in the selected floor."
+            );
+            return;
+        }
+
+        showRoomSelectionDialog(matchingRooms, destination);
+    }
+
+    /**
+     * Displays matching rooms and handles destination selection.
+     */
+    private void showRoomSelectionDialog(
+            List<Node> matchingRooms,
+            TextInputEditText destination
+    ) {
+        String[] roomNames = new String[matchingRooms.size()];
+
+        for (int i = 0; i < matchingRooms.size(); i++) {
+            roomNames[i] = matchingRooms.get(i).getName();
+        }
+
+        View dialogContent = LayoutInflater.from(activity)
+                .inflate(R.layout.dialog_room_selection, null, false);
+
+        ListView roomList = dialogContent.findViewById(
+                R.id.room_selection_list
+        );
+
+        ArrayAdapter<String> roomAdapter = new ArrayAdapter<String>(
+                activity, 0, roomNames
+        ) {
+            @Override
+            public View getView(
+                    int position,
+                    View convertView,
+                    ViewGroup parent
+            ) {
+                TextView roomItem = convertView == null
+                        ? (TextView) LayoutInflater.from(activity).inflate(
+                        R.layout.item_room_selection,
+                        parent,
+                        false
+                )
+                        : (TextView) convertView;
+
+                roomItem.setText(getItem(position));
+
+                return roomItem;
+            }
+        };
+
+        roomList.setAdapter(roomAdapter);
+
+        androidx.appcompat.app.AlertDialog dialog =
+                new MaterialAlertDialogBuilder(activity)
+                        .setView(dialogContent)
+                        .setNegativeButton("Cancel", null)
+                        .create();
+
+        roomList.setOnItemClickListener((parent, view, position, id) -> {
+            Node selectedRoom = matchingRooms.get(position);
+
+            destination.setText(selectedRoom.getName());
+
+            state.setSelectedDestinationNode(selectedRoom);
+            state.setSelectedDestination(selectedRoom.getName());
+
+            floorPlanView.setSearchResultNodeId(selectedRoom.getNodeId());
+            floorPlanView.focusOnNode(selectedRoom);
+
+            dialog.dismiss();
+        });
+
+        dialog.show();
+    }
+
+    /**
+     * Clears a destination that no longer belongs to the selected floor.
+     */
     private void clearSelectedDestination() {
         state.clearSelectedDestinationNode();
         state.setSelectedDestination("");
         state.setDestinationQuery("");
     }
 
-    // Loads saved nodes and walking paths for the selected floor.
+    // =====================================
+    // NAVIGATION
+    // =====================================
+
+    /**
+     * Validates the selected destination and visual starting position.
+     */
+    private void validateNavigation(String currentFloorKey) {
+        Node selectedRoom = state.getSelectedDestinationNode();
+
+        if (selectedRoom == null) {
+            dialogs.showError(
+                    "No destination selected",
+                    "Search for a room and select it first."
+            );
+            return;
+        }
+
+        if (currentFloorKey == null
+                || state.getSelectedFloorRecord() == null
+                || !currentFloorKey.equals(
+                state.getSelectedFloorRecord().getFloorId())) {
+
+            dialogs.showError(
+                    "Floor unavailable",
+                    "Select a database-backed floor before starting navigation."
+            );
+            return;
+        }
+
+        Node visualUserPosition = state.getUserPosition();
+
+        if (visualUserPosition == null
+                || !currentFloorKey.equals(visualUserPosition.getFloorId())
+                || !"USER_POSITION".equals(visualUserPosition.getNodeType())) {
+
+            dialogs.showError(
+                    "Select a visual position",
+                    "Select your visual user-position placeholder on this floor first. "
+                            + "It is not verified and will not be treated as a route start."
+            );
+            return;
+        }
+
+        if (!currentFloorKey.equals(selectedRoom.getFloorId())
+                || !"ROOM".equals(selectedRoom.getNodeType())) {
+
+            state.clearSelectedDestinationNode();
+            state.setSelectedDestination("");
+
+            dialogs.showError(
+                    "Invalid destination",
+                    "The selected room does not belong to this floor."
+            );
+            return;
+        }
+
+        host.showScreen(Screen.NAVIGATION, true);
+    }
+
+    // =====================================
+    // FLOOR DATA
+    // =====================================
+
+    /**
+     * Loads saved nodes and walking paths for the selected floor.
+     */
     private void loadFloorData(Building building, String floor) {
         if (building == null || floor == null || floor.isEmpty()) {
             floorPlanView.setNodes(null);
@@ -335,10 +492,14 @@ public final class SearchScreen {
         }
 
         String floorKey = state.getSelectedFloorId();
+
         List<Node> nodes = nodeRepository.getNodes(floorKey);
+
         floorPlanView.setNodes(nodes);
 
-        List<WalkablePath> savedPaths = walkPathRepository.getPaths(floorKey);
+        List<WalkablePath> savedPaths =
+                walkPathRepository.getPaths(floorKey);
+
         List<List<Node>> savedPathSegments = new ArrayList<>();
 
         for (WalkablePath savedPath : savedPaths) {

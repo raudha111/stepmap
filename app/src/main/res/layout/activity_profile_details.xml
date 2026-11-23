@@ -34,25 +34,20 @@
     </LinearLayout>
 
     <!-- Lavender Panel -->
-    <com.google.android.material.card.MaterialCardView
-        style="@style/Widget.Stepmap.Card"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:layout_marginTop="16dp"
-        app:cardBackgroundColor="@color/primary_container"
-        app:cardCornerRadius="36dp"
-        app:cardElevation="0dp"
-        app:strokeColor="@android:color/transparent"
-        app:strokeWidth="0dp">
+        android:background="@drawable/bg_lavender_panel"
+        android:orientation="vertical">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
             android:paddingHorizontal="20dp"
-            android:paddingVertical="28dp"
-            >
+            android:paddingVertical="28dp">
 
             <!-- Scrollable Form -->
             <ScrollView
@@ -83,7 +78,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_profile_input"
+                        android:background="@drawable/bg_white_rounded"
                         android:hint="Enter your name"
                         app:boxBackgroundMode="none"
                         app:hintEnabled="false">
@@ -126,7 +121,7 @@
                             android:layout_height="match_parent"
                             android:layout_weight="1"
                             android:button="@null"
-                            android:background="@drawable/bg_gender_chip"
+                            android:background="@drawable/bg_white_rounded"
                             android:fontFamily="@font/fredoka"
                             android:gravity="center"
                             android:text="Male"
@@ -140,7 +135,7 @@
                             android:layout_weight="1"
                             android:layout_marginStart="8dp"
                             android:button="@null"
-                            android:background="@drawable/bg_gender_chip"
+                            android:background="@drawable/bg_white_rounded"
                             android:fontFamily="@font/fredoka"
                             android:gravity="center"
                             android:text="Female"
@@ -165,7 +160,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_profile_input"
+                        android:background="@drawable/bg_white_rounded"
                         android:hint="Enter your age"
                         app:boxBackgroundMode="none"
                         app:hintEnabled="false">
@@ -200,7 +195,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:background="@drawable/bg_profile_input"
+                        android:background="@drawable/bg_white_rounded"
                         android:hint="Enter your height"
                         app:boxBackgroundMode="none"
                         app:hintEnabled="false">
@@ -239,6 +234,6 @@
 
         </LinearLayout>
 
-    </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
 
 </LinearLayout>

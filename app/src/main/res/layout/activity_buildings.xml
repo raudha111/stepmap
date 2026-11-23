@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -32,15 +33,13 @@
     </LinearLayout>
 
     <!-- Lavender panel -->
-    <com.google.android.material.card.MaterialCardView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:layout_marginTop="16dp"
-        app:cardBackgroundColor="@color/primary_container"
-        app:cardCornerRadius="36dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="0dp">
+        android:background="@drawable/bg_lavender_panel"
+        android:orientation="vertical">
 
         <ScrollView
             android:layout_width="match_parent"
@@ -77,8 +76,8 @@
                         android:imeOptions="actionSearch"
                         android:singleLine="true"
                         android:fontFamily="@font/fredoka"
-                        android:textStyle="bold"
-                        />
+                        android:textStyle="bold" />
+
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <HorizontalScrollView
@@ -92,6 +91,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal" />
+
                 </HorizontalScrollView>
 
                 <TextView
@@ -113,8 +113,7 @@
                     android:paddingTop="12dp"
                     android:paddingBottom="6dp"
                     android:text="Buildings"
-                    android:fontFamily="@font/fredoka"
-                    />
+                    android:fontFamily="@font/fredoka" />
 
                 <LinearLayout
                     android:id="@+id/building_list"
@@ -134,6 +133,7 @@
 
             </LinearLayout>
         </ScrollView>
-    </com.google.android.material.card.MaterialCardView>
+
+    </LinearLayout>
 
 </LinearLayout>
