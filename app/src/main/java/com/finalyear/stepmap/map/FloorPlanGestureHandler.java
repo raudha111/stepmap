@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.graphics.PointF;
 import android.graphics.RectF;
+import android.util.Log;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
@@ -19,6 +20,7 @@ import java.util.List;
  * Owns map transforms and the view's pan/zoom touch gesture state.
  */
 public class FloorPlanGestureHandler {
+    private static final String TAG = "FloorGestureHandler";
     private static final float MAX_ZOOM = 5f;
 
     private final View view;
@@ -276,6 +278,12 @@ public class FloorPlanGestureHandler {
             case MotionEvent.ACTION_UP:
 
                 if (!gestureMoved) {
+
+                    Log.d(TAG, "Tap detected: x=" + event.getX()
+                            + ", y=" + event.getY()
+                            + ", gestureMoved=" + gestureMoved
+                            + ", bitmap=" + (bitmap != null));
+
                     placementController.handleTap(
                             event.getX(),
                             event.getY(),

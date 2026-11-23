@@ -22,7 +22,7 @@ public final class DialogManager {
         TextInputEditText pin = content.findViewById(R.id.restricted_pin);
         androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(context)
                 .setTitle("Restricted access")
-                .setMessage(resourceName + " requires a PIN. Access remains locked until secure PIN verification is available.")
+                .setMessage(resourceName + " requires a PIN.")
                 .setView(content).setNegativeButton("Cancel", (d, which) -> d.dismiss())
                 .setPositiveButton("Continue", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -30,6 +30,62 @@ public final class DialogManager {
             else pinLayout.setError("PIN verification is not configured. This content remains locked.");
             pin.requestFocus();
         }));
+        dialog.show();
+    }
+
+    public void showFloorPinDialog(
+            String resourceName,
+            String expectedPin,
+            Runnable onSuccess
+    ) {
+        View content = LayoutInflater.from(context)
+                .inflate(R.layout.dialog_restricted_access, null, false);
+
+        TextInputLayout pinLayout =
+                content.findViewById(R.id.restricted_pin_layout);
+
+        TextInputEditText pin =
+                content.findViewById(R.id.restricted_pin);
+
+        androidx.appcompat.app.AlertDialog dialog =
+                new MaterialAlertDialogBuilder(context)
+                        .setTitle("Restricted access")
+                        .setMessage(resourceName + " requires an access PIN.")
+                        .setView(content)
+                        .setNegativeButton("Cancel", (d, which) -> d.dismiss())
+                        .setPositiveButton("Continue", null)
+                        .create();
+
+        dialog.setOnShowListener(ignored -> {
+
+            dialog.getButton(
+                    androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE
+            ).setOnClickListener(v -> {
+
+                String enteredPin = InputUtils.value(pin);
+
+                pinLayout.setError(null);
+
+                if (enteredPin.isEmpty()) {
+                    pinLayout.setError("Enter the PIN");
+                    return;
+                }
+
+                if (enteredPin.equals(expectedPin)) {
+                    dialog.dismiss();
+
+                    if (onSuccess != null) {
+                        onSuccess.run();
+                    }
+
+                } else {
+                    pinLayout.setError("Incorrect PIN");
+                    pin.setText("");
+                    pin.requestFocus();
+                }
+            });
+        });
+
         dialog.show();
     }
 

@@ -76,9 +76,8 @@ public final class FloorScreen {
         demoBadge.setVisibility(building.demo ? View.VISIBLE : View.GONE);
         IsometricBuildingView illustration = activity.findViewById(R.id.isometric_building);
         LinearLayout buttons = activity.findViewById(R.id.floor_button_list);
-        List<Floor> databaseFloors = building.demo
-                ? new java.util.ArrayList<>()
-                : floorRepository.getFloorsForBuilding(building.buildId);
+        List<Floor> databaseFloors =
+                floorRepository.getFloorsForBuilding(building.buildId);
         int count = building.floorNumbers.size();
         illustration.setFloorCount(count);
         LinearLayout.LayoutParams illustrationParams =
@@ -117,12 +116,27 @@ public final class FloorScreen {
                     new FrameLayout.LayoutParams(dp(50), dp(50), Gravity.CENTER)
             );
             applyFloorButtonState(button, floor.equals(state.getSelectedFloor()));
+
             button.setOnClickListener(v -> {
-                state.setSelectedFloor(floor);
+
                 Floor selectedFloor = findDatabaseFloor(databaseFloors, floor);
-                state.setSelectedFloorRecord(selectedFloor);
-                state.setDestinationQuery("");
-                host.showScreen(Screen.SEARCH, true);
+
+                boolean hasPin = selectedFloor != null
+                        && selectedFloor.getPinHash() != null
+                        && !selectedFloor.getPinHash().isEmpty();
+
+                if (hasPin) {
+
+                    dialogs.showFloorPinDialog(
+                            building.buildName + " - Floor " + floor,
+                            selectedFloor.getPinHash(),
+                            () -> openSelectedFloor(floor, selectedFloor)
+                    );
+
+                    return;
+                }
+
+                openSelectedFloor(floor, selectedFloor);
             });
         }
     }
@@ -139,6 +153,15 @@ public final class FloorScreen {
             }
         }
         return null;
+    }
+
+    private void openSelectedFloor(String floor, Floor selectedFloor) {
+
+        state.setSelectedFloor(floor);
+        state.setSelectedFloorRecord(selectedFloor);
+        state.setDestinationQuery("");
+
+        host.showScreen(Screen.SEARCH, true);
     }
 
     // Applies selected or unselected styling to a floor button.

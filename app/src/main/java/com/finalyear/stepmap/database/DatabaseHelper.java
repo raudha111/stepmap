@@ -498,7 +498,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-
     private void insertRealCS1Floor(SQLiteDatabase db) {
         ContentValues floor = new ContentValues();
 

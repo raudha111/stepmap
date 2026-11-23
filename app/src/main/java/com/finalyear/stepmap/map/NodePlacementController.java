@@ -67,6 +67,9 @@ public class NodePlacementController {
     }
 
     public void handleTap(float x, float y, Matrix imageMatrix) {
+        Log.d(TAG, "handleTap reached. User position mode="
+                + userPositionPlacementEnabled);
+
         if (userPositionPlacementEnabled) {
             MapCoordinate coordinate = renderer.screenToOriginal(
                     x,

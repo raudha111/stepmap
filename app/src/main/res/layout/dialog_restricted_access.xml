@@ -5,6 +5,7 @@
     android:layout_height="wrap_content"
     android:background="@color/surface"
     android:orientation="vertical"
+    android:layout_marginTop="12dp"
     android:padding="24dp">
 
     <!-- Purple accent -->
@@ -50,7 +51,7 @@
         android:layout_marginTop="8dp"
         android:fontFamily="@font/fredoka"
         android:lineSpacingExtra="4dp"
-        android:text="Restricted content remains locked unless its PIN and any parent restrictions can be verified."
+        android:text="Some places require a pin."
         android:textColor="@color/text_secondary"
         android:textSize="14sp" />
 

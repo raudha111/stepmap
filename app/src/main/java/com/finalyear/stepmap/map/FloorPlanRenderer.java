@@ -199,6 +199,11 @@ public class FloorPlanRenderer {
             float screenY,
             Matrix imageMatrix
     ) {
+        Log.d(TAG, "screenToOriginal: bitmap="
+                + (floorPlan != null)
+                + ", transformer="
+                + (coordinateTransformer != null));
+
         if (floorPlan == null || coordinateTransformer == null) {
             return null;
         }
@@ -208,6 +213,10 @@ public class FloorPlanRenderer {
             return null;
         }
 
+        Log.d(TAG, "screenToOriginal: bitmap="
+                + (floorPlan != null)
+                + ", transformer="
+                + (coordinateTransformer != null));
         float[] position = {screenX, screenY};
         inverse.mapPoints(position);
 
