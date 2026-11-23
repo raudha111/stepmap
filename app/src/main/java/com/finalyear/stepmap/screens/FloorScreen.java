@@ -72,10 +72,13 @@ public final class FloorScreen {
         }
         ((TextView) activity.findViewById(R.id.floor_building_name))
                 .setText(building.buildName);
+
         TextView demoBadge = activity.findViewById(R.id.floor_demo_badge);
-        demoBadge.setVisibility(building.demo ? View.VISIBLE : View.GONE);
+        demoBadge.setVisibility(View.GONE);
+
         IsometricBuildingView illustration = activity.findViewById(R.id.isometric_building);
         LinearLayout buttons = activity.findViewById(R.id.floor_button_list);
+
         List<Floor> databaseFloors =
                 floorRepository.getFloorsForBuilding(building.buildId);
         int count = building.floorNumbers.size();
@@ -101,6 +104,7 @@ public final class FloorScreen {
             MaterialButton button = new MaterialButton(activity);
             button.setText(floor);
             button.setAllCaps(false);
+
             button.setInsetTop(0);
             button.setInsetBottom(0);
             button.setMinWidth(0);
@@ -108,9 +112,9 @@ public final class FloorScreen {
             button.setPadding(0, 0, 0, 0);
             button.setCornerRadius(dp(25));
             button.setStrokeWidth(dp(1));
-            button.setContentDescription(
-                    "Select floor " + floor + (building.demo ? ", demo floor" : "")
-            );
+
+            button.setContentDescription("Select floor " + floor);
+
             row.addView(
                     button,
                     new FrameLayout.LayoutParams(dp(50), dp(50), Gravity.CENTER)
