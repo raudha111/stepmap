@@ -234,9 +234,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         insertDummyData(db);
     }
 
+
     private void insertDummyData(SQLiteDatabase db) {
 
-        // Dummy admin
+        // =====================================
+        // 1. ADMIN
+        // =====================================
+
         ContentValues admin = new ContentValues();
         admin.put("ADMIN_ID", "adm001");
         admin.put("ADMIN_USERNAME", "Admin 1");
@@ -250,40 +254,269 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         db.insertOrThrow("TB_ADMIN", null, admin);
 
-        // Dummy map
+
+        // =====================================
+        // 2. MAPS
+        // =====================================
+
+        insertMap(db, "map001", "FSKM");
+        insertMap(db, "map002", "FSPU");
+        insertMap(db, "map003", "FSG");
+        insertMap(db, "map004", "FSSR");
+        insertMap(db, "map005", "FKA");
+
+
+        // =====================================
+        // 3. BUILDINGS
+        // =====================================
+
+        // FSKM
+        insertBuilding(
+                db, "build001", "FSKM CS1 Building",
+                "Kompleks Al-Khawarizmi | CS1",
+                "map001", null
+        );
+
+        insertBuilding(
+                db, "build002", "FSKM CS2 Building",
+                "Kompleks Al-Khawarizmi | CS2",
+                "map001", null
+        );
+
+
+        // FSPU - Kompleks Alam Bina
+        insertBuilding(
+                db, "build003", "FSPU Block A",
+                "Kompleks Alam Bina | Block A",
+                "map002", null
+        );
+
+        insertBuilding(
+                db, "build004", "FSPU Block B",
+                "Kompleks Alam Bina | Block B",
+                "map002", null
+        );
+
+        insertBuilding(
+                db, "build005", "FSPU Block C",
+                "Kompleks Alam Bina | Block C",
+                "map002", null
+        );
+
+        insertBuilding(
+                db, "build006", "FSPU Block D",
+                "Kompleks Alam Bina | Block D",
+                "map002", null
+        );
+
+
+        // FSG - Kompleks Sains & Teknologi
+        insertBuilding(
+                db, "build007", "FSG Block A",
+                "Kompleks Sains & Teknologi | Block A",
+                "map003", null
+        );
+
+        insertBuilding(
+                db, "build008", "FSG Block B",
+                "Kompleks Sains & Teknologi | Block B",
+                "map003", null
+        );
+
+        insertBuilding(
+                db, "build009", "FSG Block C",
+                "Kompleks Sains & Teknologi | Block C",
+                "map003", null
+        );
+
+        insertBuilding(
+                db, "build010", "FSG Block D",
+                "Kompleks Sains & Teknologi | Block D",
+                "map003", null
+        );
+
+        insertBuilding(
+                db, "build011", "FSG HEA Building",
+                "Kompleks Sains & Teknologi | HEA",
+                "map003", null
+        );
+
+
+        // FSSR - Kompleks Ilham
+        insertBuilding(
+                db, "build012", "FSSR Main Complex",
+                "Kompleks Ilham | Main Complex",
+                "map004", null
+        );
+
+        insertBuilding(
+                db, "build013", "FSSR Workshops",
+                "Kompleks Ilham | Workshops",
+                "map004", null
+        );
+
+
+        // FKA - Kompleks Kejuruteraan
+        insertBuilding(
+                db, "build014", "Engineering Tower 1",
+                "Kompleks Kejuruteraan Tuanku Abdul Halim Mu'adzam Shah | Tower 1",
+                "map005", null
+        );
+
+        insertBuilding(
+                db, "build015", "Engineering Tower 2",
+                "Kompleks Kejuruteraan Tuanku Abdul Halim Mu'adzam Shah | Tower 2",
+                "map005", null
+        );
+
+        insertBuilding(
+                db, "build016", "Engineering Podium",
+                "Kompleks Kejuruteraan Tuanku Abdul Halim Mu'adzam Shah | Laboratories",
+                "map005", null
+        );
+
+
+        // =====================================
+        // 4. FLOORS
+        // =====================================
+
+        // FSKM CS1
+        // Preserve the existing real Floor 2 data.
+        insertRealCS1Floor(db);
+
+
+        // FSKM CS2 - 4 floors
+        insertDummyFloors(db, "build002", 1, 4);
+
+
+        // FSPU - Blocks A, B, C, D - 4 floors each
+        insertDummyFloors(db, "build003", 1, 4);
+        insertDummyFloors(db, "build004", 1, 4);
+        insertDummyFloors(db, "build005", 1, 4);
+        insertDummyFloors(db, "build006", 1, 4);
+
+
+        // FSG - Blocks A, B, C, D, HEA - 5 floors each
+        insertDummyFloors(db, "build007", 1, 5);
+        insertDummyFloors(db, "build008", 1, 5);
+        insertDummyFloors(db, "build009", 1, 5);
+        insertDummyFloors(db, "build010", 1, 5);
+        insertDummyFloors(db, "build011", 1, 5);
+
+
+        // FSSR
+        insertDummyFloors(db, "build012", 1, 4); // Main Complex
+        insertDummyFloors(db, "build013", 1, 2); // Workshops
+
+
+        // FKA
+        insertDummyFloors(db, "build014", 1, 20); // Tower 1
+        insertDummyFloors(db, "build015", 1, 20); // Tower 2
+
+        // Engineering Podium - PIN-protected floors 2 and 4
+        insertDummyFloors(db, "build016", 1, 4);
+    }
+
+
+    private void insertMap(
+            SQLiteDatabase db,
+            String mapId,
+            String mapName
+    ) {
         ContentValues map = new ContentValues();
-        map.put("MAP_ID", "map001");
-        map.put("MAP_NAME", "FSKM");
-        map.put("MAP_CREATED_DATE", "2026-11-15");
+        map.put("MAP_ID", mapId);
+        map.put("MAP_NAME", mapName);
+        map.put("MAP_CREATED_DATE", "2026-11-24");
         map.putNull("MAP_PIN");
         map.put("FK_ADMIN_ID", "adm001");
 
         db.insertOrThrow("TB_MAP", null, map);
+    }
 
-        // Dummy building
+
+    private void insertBuilding(
+            SQLiteDatabase db,
+            String buildingId,
+            String buildingName,
+            String caption,
+            String mapId,
+            String pin
+    ) {
         ContentValues building = new ContentValues();
-        building.put("BUILD_ID", "build001");
-        building.put("BUILD_NAME", "FSKM CS1 Building");
-        building.put("BUILD_CAPTION", "CS1 Building of Faculty of Computer and Mathematical Sciences");
-        building.putNull("BUILD_PIN");
-        building.put("FK_MAP_ID", "map001");
+        building.put("BUILD_ID", buildingId);
+        building.put("BUILD_NAME", buildingName);
+        building.put("BUILD_CAPTION", caption);
+
+        if (pin == null) {
+            building.putNull("BUILD_PIN");
+        } else {
+            building.put("BUILD_PIN", pin);
+        }
+
+        building.put("FK_MAP_ID", mapId);
 
         db.insertOrThrow("TB_BUILDING", null, building);
+    }
 
-        // Dummy floor
+
+    private void insertDummyFloors(
+            SQLiteDatabase db,
+            String buildingId,
+            int firstFloor,
+            int lastFloor
+    ) {
+        for (int floorNumber = firstFloor;
+             floorNumber <= lastFloor;
+             floorNumber++) {
+
+            ContentValues floor = new ContentValues();
+
+            String floorId = "floor_" + buildingId + "_" + floorNumber;
+
+            floor.put("FLOOR_ID", floorId);
+            floor.put("FLOOR_NUMBER", floorNumber);
+            floor.put("FLOOR_MAP_IMAGE", "dummy_map");
+            floor.putNull("FLOOR_PIN");
+
+            floor.put("FLOOR_MAP_WIDTH_PX", 1239);
+            floor.put("FLOOR_MAP_HEIGHT_PX", 864);
+            floor.put("FLOOR_METRES_PER_PIXEL", 0.05);
+
+            floor.put("FK_BUILD_ID", buildingId);
+            floor.put("FK_ADMIN_ID", "adm001");
+
+            // Engineering Podium PINs
+            if ("build016".equals(buildingId)) {
+                if (floorNumber == 2) {
+                    floor.put("FLOOR_PIN", "1234");
+                } else if (floorNumber == 4) {
+                    floor.put("FLOOR_PIN", "5678");
+                }
+            }
+
+            db.insertOrThrow("TB_FLOOR", null, floor);
+        }
+    }
+
+
+    private void insertRealCS1Floor(SQLiteDatabase db) {
         ContentValues floor = new ContentValues();
+
         floor.put("FLOOR_ID", "floor001");
         floor.put("FLOOR_NUMBER", 2);
         floor.put("FLOOR_MAP_IMAGE", "floor_plan_redraw");
         floor.putNull("FLOOR_PIN");
+
         floor.put("FLOOR_MAP_WIDTH_PX", 6069);
         floor.put("FLOOR_MAP_HEIGHT_PX", 4233);
-        floor.put("FLOOR_METRES_PER_PIXEL", 0.01828554);
+        floor.put("FLOOR_METRES_PER_PIXEL", 0.050525);
+
         floor.put("FK_BUILD_ID", "build001");
         floor.put("FK_ADMIN_ID", "adm001");
 
         db.insertOrThrow("TB_FLOOR", null, floor);
     }
+
 
     @Override
     public void onUpgrade(
