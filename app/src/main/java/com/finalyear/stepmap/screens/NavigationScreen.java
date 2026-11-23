@@ -20,7 +20,14 @@ import com.finalyear.stepmap.model.Pedestrian;
 import com.finalyear.stepmap.model.Room;
 import com.finalyear.stepmap.pdr.PDRMovement;
 import com.finalyear.stepmap.state.AppState;
+import com.finalyear.stepmap.data.TrackRepository;
+import com.finalyear.stepmap.model.Track;
+import java.util.UUID;
 import android.view.View;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -52,6 +59,7 @@ public final class NavigationScreen {
     private final DialogManager dialogs;
     private final ScreenHost host;
     private final ProductionGraphBuilder graphBuilder = new ProductionGraphBuilder();
+    private final TrackRepository trackRepository;
 
     private Views views;
     private ProductionFloorGraph floorGraph;
@@ -68,6 +76,13 @@ public final class NavigationScreen {
     private String arrivalDestinationId;
     private int consecutiveArrivalUpdates;
     private boolean arrivalDialogShown;
+
+    private String trackStartTimestamp;
+    private String trackPedId;
+    private String trackRoomId;
+    private String trackFloorId;
+    private String trackStartNodeId;
+    private boolean trackSaveAttempted;
 
     // =====================================
     // CONSTRUCTOR
@@ -89,6 +104,7 @@ public final class NavigationScreen {
         this.roomRepository = roomRepository;
         this.dialogs = dialogs;
         this.host = host;
+        this.trackRepository = new TrackRepository(activity);
     }
 
     // Supplies the profile repository used to initialize stride for navigation movement.
@@ -227,6 +243,7 @@ public final class NavigationScreen {
         activeRouteNodes = Collections.emptyList();
         suppressedAnchorIds.clear();
         resetArrivalTracking();
+        trackSaveAttempted = false;
         if (selectedPosition == null
                 || selectedPosition.getCoordinate() == null
                 || floor == null
@@ -245,6 +262,14 @@ public final class NavigationScreen {
             Log.e(TAG, "Movement unavailable: no local pedestrian profile exists");
             return;
         }
+
+        trackStartTimestamp = getCurrentTimestamp();
+        trackPedId = profile.getPedId();
+        trackFloorId = floorId;
+
+        // These are populated during route calculation.
+        trackRoomId = null;
+        trackStartNodeId = null;
 
         final double storedStepLength;
         try {
@@ -362,6 +387,38 @@ public final class NavigationScreen {
         MapCoordinate userCoordinate = userPosition.getCoordinate();
         Node nearestNode = floorGraph.findNearestNode(userCoordinate);
 
+        if (nearestNode == null || nearestNode.getCoordinate() == null) {
+            fail("No coordinate-bearing graph node is available. No route is calculated.");
+            movementReady = false;
+            return;
+        }
+
+        // =====================================
+        // STARTING POSITION VALIDATION
+        // =====================================
+
+        double startingDistanceMetres = distancePixels(
+                userCoordinate,
+                nearestNode.getCoordinate()
+        ) * floor.getMetresPerPixel();
+
+        Log.i(TAG, "Nearest starting node=" + nearestNode.getNodeId()
+                + " distanceMetres=" + startingDistanceMetres);
+
+        if (!isFinite(startingDistanceMetres)
+                || startingDistanceMetres > CORRECTION_RADIUS_METRES) {
+
+            fail("Starting position is too far from the mapped path. No route is calculated.");
+            dialogs.showTooFar(() -> {
+                state.setUserPosition(null);
+                host.navigateBack();
+            });
+            movementReady = false;
+            trackStartNodeId = null;
+            trackRoomId = null;
+            return;
+        }
+
         if (nearestNode == null) {
             fail("No coordinate-bearing graph node is available. No route is calculated.");
             return;
@@ -393,6 +450,16 @@ public final class NavigationScreen {
             return;
         }
 
+        // Capture Track session after a valid route is displayed.
+        trackStartNodeId = nearestNode.getNodeId();
+        trackRoomId = null;
+
+        for (Room room : roomRepository.getRoomsForFloor(floorId)) {
+            if (destination.getNodeId().equals(room.getNodeId())) {
+                trackRoomId = room.getRoomId();
+                break;
+            }
+        }
     }
 
     // =====================================
@@ -567,6 +634,54 @@ public final class NavigationScreen {
             arrivalDialogShown = true;
             views.arrivalBanner.setVisibility(View.VISIBLE);
             Log.i(TAG, "Arrival confirmed at destination: " + arrivalDestinationId);
+            saveCompletedTrack();
+        }
+    }
+
+    // Saves the completed navigation session to TB_TRACK.
+    private void saveCompletedTrack() {
+
+        if (trackSaveAttempted) {
+            Log.w(TAG, "Track save skipped: save already attempted");
+            return;
+        }
+
+        trackSaveAttempted = true;
+
+        if (trackStartTimestamp == null
+                || trackPedId == null
+                || trackRoomId == null
+                || trackFloorId == null
+                || trackStartNodeId == null) {
+
+            Log.e(TAG, "Track save failed: session metadata is incomplete");
+            return;
+        }
+
+        String trackEndTimestamp = getCurrentTimestamp();
+
+        Track track = new Track(
+                null,
+                trackStartTimestamp,
+                trackEndTimestamp,
+                trackEndTimestamp,
+                trackPedId,
+                trackRoomId,
+                trackFloorId,
+                trackStartNodeId
+        );
+
+        try {
+            String insertedId = trackRepository.insertTrack(track);
+
+            if (insertedId != null) {
+                Log.i(TAG, "Track saved successfully: " + insertedId);
+            } else {
+                Log.e(TAG, "Track save failed: database insert returned false");
+            }
+
+        } catch (RuntimeException error) {
+            Log.e(TAG, "Track save failed due to a database error", error);
         }
     }
 
@@ -780,5 +895,16 @@ public final class NavigationScreen {
             this.destination = destination;
             this.arrivalBanner = arrivalBanner;
         }
+    }
+
+    // =====================================
+    // HELPER METHODS
+    // =====================================
+
+    private String getCurrentTimestamp() {
+        return new SimpleDateFormat(
+                "yyyy-MM-dd HH:mm:ss",
+                Locale.US
+        ).format(new Date());
     }
 }

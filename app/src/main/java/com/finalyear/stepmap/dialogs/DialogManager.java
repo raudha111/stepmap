@@ -49,4 +49,19 @@ public final class DialogManager {
         new MaterialAlertDialogBuilder(context).setView(content)
                 .setPositiveButton("Got it", (dialog, which) -> dialog.dismiss()).show();
     }
+
+    public void showTooFar(Runnable onDismiss) {
+        View content = LayoutInflater.from(context)
+                .inflate(R.layout.dialog_too_far, null, false);
+
+        new MaterialAlertDialogBuilder(context)
+                .setView(content)
+                .setPositiveButton("Got it", (dialog, which) -> {
+                    dialog.dismiss();
+                    if (onDismiss != null) {
+                        onDismiss.run();
+                    }
+                })
+                .show();
+    }
 }

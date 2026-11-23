@@ -28,6 +28,7 @@ import com.finalyear.stepmap.utils.InputUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -197,13 +198,21 @@ public final class SearchScreen {
 
     /**
      * Restores the destination and configures the search input.
-     * Searching is triggered through the keyboard Search action.
      */
     private void setupDestinationSearch(String currentFloorKey) {
         TextInputEditText destination =
                 activity.findViewById(R.id.destination_input);
 
+        TextInputLayout destinationLayout =
+                activity.findViewById(R.id.destination_layout);
+
         restoreDestination(destination, currentFloorKey);
+
+        // Search icon click
+        destinationLayout.setEndIconOnClickListener(v -> {
+            InputUtils.hideKeyboard(activity, destination);
+            searchDestination(destination, currentFloorKey);
+        });
 
         destination.addTextChangedListener(
                 InputUtils.simpleWatcher(s -> {

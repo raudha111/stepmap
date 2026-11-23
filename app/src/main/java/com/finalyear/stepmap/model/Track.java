@@ -1,38 +1,45 @@
 package com.finalyear.stepmap.model;
 
-/** Stores a recorded pedestrian position and its timing information. */
-public class Track {
+/**
+ * Stores a completed pedestrian navigation session.
+ */
+public final class Track {
 
     // =====================================
     // Fields
     // =====================================
 
-    public String trackId;
-    public double currX;
-    public double currY;
-    public String trackRoomId;
-    public String pedId;
-    public String currFloorId;
-    public String trackTimestamp;
-    public String trackStartTimestamp;
-    public String trackEndTimestamp;
+    private final String trackId;
+    private final String trackStartTimestamp;
+    private final String trackEndTimestamp;
+    private final String trackTimestamp;
+    private final String pedId;
+    private final String trackRoomId;
+    private final String currFloorId;
+    private final String startNodeId;
 
     // =====================================
-    // Constructors
+    // Constructor
     // =====================================
 
-    public Track(String trackId, double currX, double currY, String trackRoomId,
-                 String pedId, String currFloorId, String trackTimestamp,
-                 String trackStartTimestamp, String trackEndTimestamp) {
+    public Track(
+            String trackId,
+            String trackStartTimestamp,
+            String trackEndTimestamp,
+            String trackTimestamp,
+            String pedId,
+            String trackRoomId,
+            String currFloorId,
+            String startNodeId
+    ) {
         this.trackId = trackId;
-        this.currX = currX;
-        this.currY = currY;
-        this.trackRoomId = trackRoomId;
-        this.pedId = pedId;
-        this.currFloorId = currFloorId;
-        this.trackTimestamp = trackTimestamp;
         this.trackStartTimestamp = trackStartTimestamp;
         this.trackEndTimestamp = trackEndTimestamp;
+        this.trackTimestamp = trackTimestamp;
+        this.pedId = pedId;
+        this.trackRoomId = trackRoomId;
+        this.currFloorId = currFloorId;
+        this.startNodeId = startNodeId;
     }
 
     // =====================================
@@ -43,35 +50,31 @@ public class Track {
         return trackId;
     }
 
-    public double getCurrX() {
-        return currX;
-    }
-
-    public double getCurrY() {
-        return currY;
-    }
-
-    public String getTrackRoomId() {
-        return trackRoomId;
-    }
-
-    public String getPedId() {
-        return pedId;
-    }
-
-    public String getCurrFloorId() {
-        return currFloorId;
-    }
-
-    public String getTrackTimestamp() {
-        return trackTimestamp;
-    }
-
     public String getTrackStartTimestamp() {
         return trackStartTimestamp;
     }
 
     public String getTrackEndTimestamp() {
         return trackEndTimestamp;
+    }
+
+    public String getTrackTimestamp() {
+        return trackTimestamp;
+    }
+
+    public String getPedId() {
+        return pedId;
+    }
+
+    public String getTrackRoomId() {
+        return trackRoomId;
+    }
+
+    public String getCurrFloorId() {
+        return currFloorId;
+    }
+
+    public String getStartNodeId() {
+        return startNodeId;
     }
 }
