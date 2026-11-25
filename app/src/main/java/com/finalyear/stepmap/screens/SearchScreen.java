@@ -266,6 +266,7 @@ public final class SearchScreen {
                     floorPlanView.clearSearchResultHighlight();
                     state.clearSelectedDestinationNode();
                     state.setSelectedDestination("");
+                    floorPlanView.setNodes(null);
                 })
         );
 
@@ -328,6 +329,7 @@ public final class SearchScreen {
                 floorPlanView.setSearchResultNodeId(
                         restoredDestination.getNodeId()
                 );
+                floorPlanView.setNodes(java.util.Collections.singletonList(restoredDestination));
 
                 floorPlanView.focusOnNode(restoredDestination);
 
@@ -455,6 +457,7 @@ public final class SearchScreen {
 
             floorPlanView.setSearchResultNodeId(selectedRoom.getNodeId());
             floorPlanView.focusOnNode(selectedRoom);
+            floorPlanView.setNodes(java.util.Collections.singletonList(selectedRoom));
 
             dialog.dismiss();
         });
@@ -549,7 +552,8 @@ public final class SearchScreen {
 
         List<Node> nodes = nodeRepository.getNodes(floorKey);
 
-        floorPlanView.setNodes(nodes);
+        floorPlanView.setNodes(null);
+        floorPlanView.setSavedPathSegments(null);
 
         List<WalkablePath> savedPaths =
                 walkPathRepository.getPaths(floorKey);
@@ -573,6 +577,5 @@ public final class SearchScreen {
             }
         }
 
-        floorPlanView.setSavedPathSegments(savedPathSegments);
     }
 }
