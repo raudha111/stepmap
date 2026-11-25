@@ -11,10 +11,8 @@ import com.finalyear.stepmap.model.Node;
 import com.finalyear.stepmap.model.Room;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /** Searches maps, buildings, and rooms and resolves their navigation context. */
 public final class GlobalSearchRepository {
@@ -24,7 +22,6 @@ public final class GlobalSearchRepository {
     // =====================================
 
     private final DatabaseHelper databaseHelper;
-    private final DemoContentRepository demoContent;
     private final MapRepository mapRepository;
     private final BuildingRepository buildingRepository;
     private final FloorRepository floorRepository;
@@ -38,7 +35,6 @@ public final class GlobalSearchRepository {
     // Creates the search repository with the existing database and entity repositories.
     public GlobalSearchRepository(
             DatabaseHelper databaseHelper,
-            DemoContentRepository demoContent,
             MapRepository mapRepository,
             BuildingRepository buildingRepository,
             FloorRepository floorRepository,
@@ -46,7 +42,6 @@ public final class GlobalSearchRepository {
             NodeRepository nodeRepository
     ) {
         this.databaseHelper = databaseHelper;
-        this.demoContent = demoContent;
         this.mapRepository = mapRepository;
         this.buildingRepository = buildingRepository;
         this.floorRepository = floorRepository;
@@ -58,7 +53,7 @@ public final class GlobalSearchRepository {
     // PUBLIC METHODS
     // =====================================
 
-    // Returns matching persisted and demo maps, buildings, and persisted rooms.
+    // Returns matching persisted maps, buildings, and rooms.
     public List<Result> search(String query) {
         List<Result> results = new ArrayList<>();
         String value = query == null ? "" : query.trim();
@@ -67,15 +62,12 @@ public final class GlobalSearchRepository {
         }
 
         String needle = value.toLowerCase(Locale.ROOT);
-        Map<String, ModelMap> mapsById = new HashMap<>();
         for (ModelMap map : mapRepository.getMaps()) {
-            mapsById.put(map.mapId, map);
             if (contains(map.mapName, needle)) {
-                String name = map.mapName + (map.demo ? " · DEMO" : "");
                 results.add(new Result(
                         Type.MAP,
                         map.mapId,
-                        name,
+                        map.mapName,
                         "",
                         map.mapId,
                         null,
@@ -85,7 +77,7 @@ public final class GlobalSearchRepository {
             }
         }
 
-        addMatchingBuildings(value, needle, mapsById, results);
+        addMatchingBuildings(value, results);
         addMatchingRooms(value, results);
         return results;
     }
@@ -134,11 +126,9 @@ public final class GlobalSearchRepository {
     // PRIVATE HELPERS
     // =====================================
 
-    // Adds building matches with their map names without loading unrelated floor lists.
+    // Adds persisted building matches with their map names.
     private void addMatchingBuildings(
             String query,
-            String needle,
-            Map<String, ModelMap> mapsById,
             List<Result> results
     ) {
         SQLiteDatabase database = databaseHelper.getReadableDatabase();
@@ -168,27 +158,6 @@ public final class GlobalSearchRepository {
                         null
                 ));
             }
-        }
-
-        for (Building building : demoContent.getBuildings()) {
-            if (!contains(building.buildName, needle)
-                    && !contains(building.buildCaption, needle)) {
-                continue;
-            }
-            ModelMap map = mapsById.get(building.mapId);
-            if (map == null) {
-                continue;
-            }
-            results.add(new Result(
-                    Type.BUILDING,
-                    building.buildId,
-                    building.buildName,
-                    building.buildName + " | " + map.mapName + " · DEMO",
-                    map.mapId,
-                    building.buildId,
-                    null,
-                    null
-            ));
         }
     }
 

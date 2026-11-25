@@ -127,7 +127,6 @@ public final class SearchScreen {
                 activity.findViewById(R.id.floor_plan_status);
 
         boolean realTarget = building != null
-                && !building.demo
                 && MapRepository.MAP_FSKM.equals(building.mapId)
                 && "2".equals(floor);
 
@@ -136,7 +135,7 @@ public final class SearchScreen {
                     "Floor plan not available · No verified plan asset is included"
             );
         } else {
-            mapStatus.setText("Demo floor · Navigation unavailable");
+            mapStatus.setText("Floor map unavailable · Navigation unavailable");
         }
 
         mapStatus.setVisibility(View.GONE);

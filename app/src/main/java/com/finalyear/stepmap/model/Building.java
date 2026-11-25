@@ -17,7 +17,6 @@ public final class Building {
     public final String buildPin;
     public final Integer floorCount;
     public final List<String> floorNumbers;
-    public final boolean demo;
     public final boolean restricted;
 
     // =====================================
@@ -33,7 +32,6 @@ public final class Building {
             String buildPin,
             Integer floorCount,
             List<String> floorNumbers,
-            boolean demo,
             boolean restricted
     ) {
         this.buildId = buildId;
@@ -44,7 +42,6 @@ public final class Building {
         this.buildPin = buildPin;
         this.floorCount = floorCount;
         this.floorNumbers = floorNumbers;
-        this.demo = demo;
         this.restricted = restricted;
     }
 
@@ -82,10 +79,6 @@ public final class Building {
 
     public List<String> getFloorNumbers() {
         return floorNumbers;
-    }
-
-    public boolean isDemo() {
-        return demo;
     }
 
     public boolean isRestricted() {

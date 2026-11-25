@@ -19,7 +19,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.finalyear.stepmap.data.BuildingRepository;
-import com.finalyear.stepmap.data.DemoContentRepository;
 import com.finalyear.stepmap.data.FloorRepository;
 import com.finalyear.stepmap.data.GlobalSearchRepository;
 import com.finalyear.stepmap.data.MapRepository;
@@ -106,16 +105,14 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 });
 
         databaseHelper = new DatabaseHelper(this);
-        DemoContentRepository demoContent = new DemoContentRepository();
         floorRepository = new FloorRepository(databaseHelper);
-        mapRepository = new MapRepository(databaseHelper, demoContent);
-        buildingRepository = new BuildingRepository(databaseHelper, floorRepository, demoContent);
+        mapRepository = new MapRepository(databaseHelper);
+        buildingRepository = new BuildingRepository(databaseHelper, floorRepository);
         nodeRepository = new NodeRepository(databaseHelper);
         walkPathRepository = new WalkPathRepository(databaseHelper, nodeRepository);
         roomRepository = new RoomRepository(databaseHelper, nodeRepository, walkPathRepository);
         globalSearchRepository = new GlobalSearchRepository(
                 databaseHelper,
-                demoContent,
                 mapRepository,
                 buildingRepository,
                 floorRepository,

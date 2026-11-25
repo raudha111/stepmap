@@ -1,6 +1,6 @@
 package com.finalyear.stepmap.model;
 
-/** Stores map identity, display, access, and demo information. */
+/** Stores map identity, display, and access information. */
 public class ModelMap {
 
     // =====================================
@@ -12,7 +12,6 @@ public class ModelMap {
     public String mapCreateDate;
     public String mapPin;
     public String adminId;
-    public final boolean demo;
     public final boolean restricted;
 
     // =====================================
@@ -25,7 +24,6 @@ public class ModelMap {
             String mapCreateDate,
             String mapPin,
             String adminId,
-            boolean demo,
             boolean restricted
     ) {
         this.mapId = mapId;
@@ -33,7 +31,6 @@ public class ModelMap {
         this.mapCreateDate = mapCreateDate;
         this.mapPin = mapPin;
         this.adminId = adminId;
-        this.demo = demo;
         this.restricted = restricted;
     }
 
@@ -58,10 +55,6 @@ public class ModelMap {
 
     public String getAdminId() {
         return adminId;
-    }
-
-    public boolean isDemo() {
-        return demo;
     }
 
     public boolean isRestricted() {

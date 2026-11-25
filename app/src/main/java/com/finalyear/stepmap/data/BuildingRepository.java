@@ -10,7 +10,7 @@ import com.finalyear.stepmap.model.Floor;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Reads persisted buildings and adds presentation-only demo buildings. */
+/** Reads persisted buildings. */
 public final class BuildingRepository {
 
     // =====================================
@@ -19,28 +19,22 @@ public final class BuildingRepository {
 
     private final DatabaseHelper databaseHelper;
     private final FloorRepository floorRepository;
-    private final DemoContentRepository demoContent;
 
     // =====================================
     // CONSTRUCTORS
     // =====================================
 
     // Creates the repository with its database and related data providers.
-    public BuildingRepository(
-            DatabaseHelper databaseHelper,
-            FloorRepository floorRepository,
-            DemoContentRepository demoContent
-    ) {
+    public BuildingRepository(DatabaseHelper databaseHelper, FloorRepository floorRepository) {
         this.databaseHelper = databaseHelper;
         this.floorRepository = floorRepository;
-        this.demoContent = demoContent;
     }
 
     // =====================================
     // PUBLIC METHODS
     // =====================================
 
-    // Returns persisted buildings followed by the available demo buildings.
+    // Returns persisted buildings.
     public List<Building> getBuildings() {
         List<Building> buildings = new ArrayList<>();
         SQLiteDatabase db = databaseHelper.getReadableDatabase();
@@ -63,7 +57,6 @@ public final class BuildingRepository {
                 buildings.add(toBuilding(cursor));
             }
         }
-        buildings.addAll(demoContent.getBuildings());
         return buildings;
     }
 
@@ -71,14 +64,6 @@ public final class BuildingRepository {
     public List<Building> getBuildingsForMap(String mapId) {
         List<Building> buildings = new ArrayList<>();
         if (mapId == null) {
-            return buildings;
-        }
-        if (MapRepository.MAP_DEMO.equals(mapId)) {
-            for (Building building : demoContent.getBuildings()) {
-                if (mapId.equals(building.mapId)) {
-                    buildings.add(building);
-                }
-            }
             return buildings;
         }
         SQLiteDatabase db = databaseHelper.getReadableDatabase();
@@ -104,14 +89,10 @@ public final class BuildingRepository {
         return buildings;
     }
 
-    // Finds a demo or persisted building by ID.
+    // Finds a persisted building by ID.
     public Building findBuilding(String id) {
         if (id == null) {
             return null;
-        }
-        Building demo = demoContent.findBuilding(id);
-        if (demo != null) {
-            return demo;
         }
         SQLiteDatabase db = databaseHelper.getReadableDatabase();
         try (Cursor cursor = db.query(
@@ -156,7 +137,6 @@ public final class BuildingRepository {
                 pin,
                 floorNumbers.size(),
                 floorNumbers,
-                false,
                 false
         );
     }

@@ -142,7 +142,6 @@ public final class NodeAuthoringScreen {
 
         // Restrict authoring to FSKM CS1 Floor 2.
         boolean supportedFloor = building != null
-                && !building.demo
                 && MapRepository.MAP_FSKM.equals(building.mapId)
                 && "2".equals(floor);
 

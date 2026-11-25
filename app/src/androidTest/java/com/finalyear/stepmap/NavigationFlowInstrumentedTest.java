@@ -11,7 +11,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.finalyear.stepmap.data.BuildingRepository;
-import com.finalyear.stepmap.data.DemoContentRepository;
 import com.finalyear.stepmap.data.FloorRepository;
 import com.finalyear.stepmap.data.NodeRepository;
 import com.finalyear.stepmap.data.RoomRepository;
@@ -50,7 +49,7 @@ public class NavigationFlowInstrumentedTest {
         helper = new DatabaseHelper(context, DATABASE);
 
         FloorRepository floors = new FloorRepository(helper);
-        BuildingRepository buildings = new BuildingRepository(helper, floors, new DemoContentRepository());
+        BuildingRepository buildings = new BuildingRepository(helper, floors);
         NodeRepository nodes = new NodeRepository(helper);
         WalkPathRepository paths = new WalkPathRepository(helper, nodes);
         RoomRepository rooms = new RoomRepository(helper, nodes, paths);

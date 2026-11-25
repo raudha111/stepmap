@@ -756,8 +756,7 @@ public class WalkPathAuthoringScreen {
 
     private boolean isSupportedFloor(Building building) {
 
-        return !building.isDemo()
-                && MapRepository.MAP_FSKM.equals(building.getMapId())
+        return MapRepository.MAP_FSKM.equals(building.getMapId())
                 && "2".equals(state.getSelectedFloor());
     }
 

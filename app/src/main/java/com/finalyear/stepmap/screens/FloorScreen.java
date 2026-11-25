@@ -73,9 +73,6 @@ public final class FloorScreen {
         ((TextView) activity.findViewById(R.id.floor_building_name))
                 .setText(building.buildName);
 
-        TextView demoBadge = activity.findViewById(R.id.floor_demo_badge);
-        demoBadge.setVisibility(View.GONE);
-
         IsometricBuildingView illustration = activity.findViewById(R.id.isometric_building);
         LinearLayout buttons = activity.findViewById(R.id.floor_button_list);
 

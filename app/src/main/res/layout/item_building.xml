@@ -49,17 +49,6 @@
                 android:layout_marginTop="3dp"
                 android:text="Floor details" />
 
-            <TextView
-                android:id="@+id/building_demo_badge"
-                style="@style/Widget.Stepmap.Badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:background="@color/demo_badge_bg"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="3dp"
-                android:text="DEMO CONTENT"
-                android:visibility="gone" />
         </LinearLayout>
 
         <ImageView

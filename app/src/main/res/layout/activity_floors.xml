@@ -64,20 +64,6 @@
                 android:textColor="@color/primary"
                 android:textStyle="bold" />
 
-            <!-- Demo Badge -->
-            <TextView
-                android:id="@+id/floor_demo_badge"
-                style="@style/Widget.Stepmap.Badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@color/demo_badge_bg"
-                android:fontFamily="@font/fredoka"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp"
-                android:text="DEMO CONTENT"
-                android:visibility="gone" />
-
             <!-- Instruction -->
             <TextView
                 android:layout_width="match_parent"

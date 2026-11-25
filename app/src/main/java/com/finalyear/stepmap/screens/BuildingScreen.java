@@ -149,7 +149,7 @@ public final class BuildingScreen {
             }
             count++;
             MaterialButton chip = new MaterialButton(activity);
-            chip.setText(map.mapName + (map.demo ? " · DEMO" : ""));
+            chip.setText(map.mapName);
             chip.setAllCaps(false);
             chip.setMinHeight(dp(44));
             chip.setInsetTop(0);
@@ -170,7 +170,7 @@ public final class BuildingScreen {
                     selected ? R.color.on_primary : R.color.text_primary
             ));
             chip.setContentDescription(
-                    map.mapName + (map.demo ? ", demo map" : ", selected map")
+                    map.mapName + ", selected map"
             );
             chip.setOnClickListener(v -> {
                 state.setSelectedMapId(map.mapId);
@@ -204,11 +204,8 @@ public final class BuildingScreen {
             ((TextView) row.findViewById(R.id.building_name)).setText(building.buildName);
             ((TextView) row.findViewById(R.id.building_subtitle))
                     .setText(building.buildCaption);
-            TextView badge = row.findViewById(R.id.building_demo_badge);
-            badge.setVisibility(building.demo ? View.VISIBLE : View.GONE);
             row.setContentDescription(
                     building.buildName
-                            + (building.demo ? ", demo content" : "")
                             + ", open floors"
             );
             row.setOnClickListener(v -> openBuilding(building));
@@ -234,9 +231,9 @@ public final class BuildingScreen {
         state.clearUserPosition();
     }
 
-    // Finds the selected database floor for a non-demo building.
+    // Finds the selected database floor.
     private Floor findSelectedFloor(Building building, String floorNumber) {
-        if (building == null || building.demo || floorNumber == null) {
+        if (building == null || floorNumber == null) {
             return null;
         }
         for (Floor floor : floorRepository.getFloorsForBuilding(building.buildId)) {

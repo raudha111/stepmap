@@ -76,7 +76,7 @@ public class AppState {
         selectedFloor = state.getString(KEY_SELECTED_FLOOR, "2");
         selectedFloorId = state.getString("selected_floor_id");
         selectedFloorRecord = floorRepository.findFloor(selectedFloorId);
-        if (selectedFloorRecord == null && selectedBuilding != null && !selectedBuilding.demo) {
+        if (selectedFloorRecord == null && selectedBuilding != null) {
             for (Floor floor : floorRepository.getFloorsForBuilding(selectedBuilding.buildId)) {
                 if (String.valueOf(floor.getFloorNumber()).equals(selectedFloor)) {
                     setSelectedFloorRecord(floor);
