@@ -50,6 +50,7 @@ import com.finalyear.stepmap.screens.WalkPathAuthoringScreen;
 import com.finalyear.stepmap.state.AppState;
 import com.finalyear.stepmap.data.NodeRepository;
 import com.finalyear.stepmap.screens.NodeAuthoringScreen;
+import com.finalyear.stepmap.model.Pedestrian;
 import android.graphics.PointF;
 import com.finalyear.stepmap.sensors.RawSensorReader;
 import com.finalyear.stepmap.sensors.NativeStepDetector;
@@ -99,6 +100,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
         super.onCreate(savedInstanceState);
 
+        appState.initialize(this);
         rawSensorReader = new RawSensorReader(this);
         nativeStepDetector = new NativeStepDetector(this);
         headingEstimator = new HeadingEstimator(this);
@@ -150,6 +152,31 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         boolean profileExists = profileRepository.hasProfile();
         if (!profileExists) {
             screenNavigator.display(Screen.PROFILE_SETUP, false);
+        }
+
+        // Restore and validate the previous admin session.
+        appState.restoreAdminSession();
+
+        if (appState.isAdminSessionActive()) {
+
+            Pedestrian localProfile = profileExists
+                    ? profileRepository.getLocalProfile()
+                    : null;
+
+            boolean validSession =
+                    localProfile != null
+                            && localProfile.getPedId().equals(
+                            appState.getActiveAdminPedestrianId()
+                    )
+                            && adminRepository.isSessionValid(
+                            appState.getActiveAdminId(),
+                            appState.getActiveAdminUsername(),
+                            appState.getActiveAdminPedestrianId()
+                    );
+
+            if (!validSession) {
+                appState.endAdminSession();
+            }
         }
 
         initializeScreens();

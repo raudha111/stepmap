@@ -98,4 +98,33 @@ public class AdminRepository {
             db.endTransaction();
         }
     }
+
+    // Validates a previously authenticated admin session.
+    public boolean isSessionValid(
+            String adminId,
+            String username,
+            String pedestrianId
+    ) {
+        if (adminId == null || username == null || pedestrianId == null) {
+            return false;
+        }
+
+        SQLiteDatabase db = databaseHelper.getReadableDatabase();
+
+        try (Cursor cursor = db.query(
+                "TB_ADMIN",
+                new String[]{"ADMIN_ID"},
+                "ADMIN_ID = ? AND ADMIN_USERNAME = ? AND PED_ID = ?",
+                new String[]{
+                        adminId,
+                        username.trim(),
+                        pedestrianId
+                },
+                null,
+                null,
+                null
+        )) {
+            return cursor.moveToFirst();
+        }
+    }
 }

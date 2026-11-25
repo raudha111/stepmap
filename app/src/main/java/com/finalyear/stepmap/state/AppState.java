@@ -12,6 +12,8 @@ import com.finalyear.stepmap.model.Building;
 import com.finalyear.stepmap.model.Floor;
 import com.finalyear.stepmap.model.MapMetadata;
 import com.finalyear.stepmap.model.Node;
+import android.content.Context;
+import android.content.SharedPreferences;
 
 public class AppState {
     private static final String KEY_SELECTED_MAP = "selected_map";
@@ -26,6 +28,14 @@ public class AppState {
     private static final String KEY_SETUP_GENDER = "setup_gender";
     private static final String KEY_SETUP_AGE = "setup_age";
     private static final String KEY_SETUP_HEIGHT = "setup_height";
+
+    // Persistent admin session
+    private static final String ADMIN_PREFS = "admin_session";
+    private static final String KEY_ADMIN_ID = "admin_id";
+    private static final String KEY_ADMIN_USERNAME = "admin_username";
+    private static final String KEY_ADMIN_PED_ID = "admin_pedestrian_id";
+
+    private Context appContext;
 
     private String selectedMapId = MAP_FSKM;
 
@@ -54,6 +64,10 @@ public class AppState {
     private String activeAdminId;
     private String activeAdminUsername;
     private String activeAdminPedestrianId;
+
+    public void initialize(Context context) {
+        appContext = context.getApplicationContext();
+    }
 
     public void saveInstanceState(Bundle outState) {
         outState.putString(KEY_SELECTED_MAP, selectedMapId);
@@ -250,20 +264,68 @@ public class AppState {
     }
 
     // Admin
-    public void startAdminSession(String adminId, String username, String pedestrianId) {
+    // Admin
+    public void startAdminSession(
+            String adminId,
+            String username,
+            String pedestrianId
+    ) {
         activeAdminId = adminId;
-        activeAdminUsername = username;
+        activeAdminUsername = username == null ? null : username.trim();
         activeAdminPedestrianId = pedestrianId;
+
+        if (appContext == null) return;
+
+        SharedPreferences preferences =
+                appContext.getSharedPreferences(
+                        ADMIN_PREFS,
+                        Context.MODE_PRIVATE
+                );
+
+        preferences.edit()
+                .putString(KEY_ADMIN_ID, activeAdminId)
+                .putString(KEY_ADMIN_USERNAME, activeAdminUsername)
+                .putString(KEY_ADMIN_PED_ID, activeAdminPedestrianId)
+                .apply();
+    }
+
+    public void restoreAdminSession() {
+        if (appContext == null) return;
+
+        SharedPreferences preferences =
+                appContext.getSharedPreferences(
+                        ADMIN_PREFS,
+                        Context.MODE_PRIVATE
+                );
+
+        activeAdminId = preferences.getString(KEY_ADMIN_ID, null);
+        activeAdminUsername = preferences.getString(KEY_ADMIN_USERNAME, null);
+        activeAdminPedestrianId = preferences.getString(KEY_ADMIN_PED_ID, null);
+
+        if (!isAdminSessionActive()) {
+            endAdminSession();
+        }
     }
 
     public void endAdminSession() {
         activeAdminId = null;
         activeAdminUsername = null;
         activeAdminPedestrianId = null;
+
+        if (appContext == null) return;
+
+        SharedPreferences preferences =
+                appContext.getSharedPreferences(
+                        ADMIN_PREFS,
+                        Context.MODE_PRIVATE
+                );
+
+        preferences.edit().clear().apply();
     }
 
     public boolean isAdminSessionActive() {
         return activeAdminId != null
+                && activeAdminUsername != null
                 && activeAdminPedestrianId != null;
     }
 
@@ -277,5 +339,14 @@ public class AppState {
 
     public String getActiveAdminPedestrianId() {
         return activeAdminPedestrianId;
+    }
+
+    public boolean hasSameAdminSession(
+            String adminId,
+            String pedestrianId
+    ) {
+        return isAdminSessionActive()
+                && activeAdminId.equals(adminId)
+                && activeAdminPedestrianId.equals(pedestrianId);
     }
 }

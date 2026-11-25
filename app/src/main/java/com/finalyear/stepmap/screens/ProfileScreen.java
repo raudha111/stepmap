@@ -174,8 +174,17 @@ public final class ProfileScreen {
             adminTapCount++;
 
             if (adminTapCount >= REQUIRED_ADMIN_TAPS) {
+
                 adminTapCount = 0;
                 lastAdminTapTime = 0;
+
+                if (appState.isAdminSessionActive()) {
+                    dialogs.showError(
+                            "Admin Mode Active",
+                            "An admin account is already logged in. Exit Admin Mode before switching accounts."
+                    );
+                    return;
+                }
 
                 dialogs.showAdminLoginDialog(pedestrianId);
             }
