@@ -14,6 +14,7 @@ import com.finalyear.stepmap.model.Pedestrian;
 import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.navigation.ScreenNavigator;
 import com.finalyear.stepmap.state.AppState;
+import com.finalyear.stepmap.animation.PressScaleAnimation;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 
@@ -159,7 +160,7 @@ public final class ProfileScreen {
         TextView profileTitle =
                 activity.findViewById(R.id.profile_title);
 
-        setupAdminTitleAnimation(profileTitle);
+        PressScaleAnimation.attach(profileTitle);
 
         profileTitle.setOnClickListener(v -> {
 
@@ -222,34 +223,6 @@ public final class ProfileScreen {
                         adminDivider.setVisibility(android.view.View.GONE);
                     }
             );
-        });
-    }
-
-    private void setupAdminTitleAnimation(TextView title) {
-        title.setOnTouchListener((v, event) -> {
-            switch (event.getAction()) {
-                case MotionEvent.ACTION_DOWN:
-                    v.animate()
-                            .scaleX(0.92f)
-                            .scaleY(0.92f)
-                            .setDuration(80)
-                            .start();
-                    break;
-
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    v.animate()
-                            .scaleX(1f)
-                            .scaleY(1f)
-                            .setDuration(180)
-                            .setInterpolator(
-                                    new android.view.animation.OvershootInterpolator(3f)
-                            )
-                            .start();
-                    break;
-            }
-
-            return false;
         });
     }
 

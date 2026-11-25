@@ -24,6 +24,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.view.animation.DecelerateInterpolator;
 
+import com.finalyear.stepmap.animation.PressScaleAnimation;
 import com.finalyear.stepmap.data.AdminRepository;
 import com.finalyear.stepmap.data.BuildingRepository;
 import com.finalyear.stepmap.data.FloorRepository;
@@ -267,7 +268,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 break;
         }
         applySystemInsets();
-
+        applyBackButtonAnimation();
     }
 
     /** Reserves a fixed footer below the current screen content on every screen. */
@@ -496,6 +497,14 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
 
     private int dpToPx(float dp) {
         return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
+    private void applyBackButtonAnimation() {
+        View backButton = findViewById(R.id.back_button);
+
+        if (backButton != null) {
+            PressScaleAnimation.attach(backButton);
+        }
     }
 
 
