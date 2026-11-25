@@ -67,6 +67,8 @@ public final class HomeScreen {
                 .setOnClickListener(v -> buildingScreen.openBuildings());
         activity.findViewById(R.id.browse_maps)
                 .setOnClickListener(v -> buildingScreen.openBuildings());
+        activity.findViewById(R.id.home_help_go)
+                .setOnClickListener(v -> host.showScreen(Screen.BUILDINGS, true));
 
         TextInputEditText input = activity.findViewById(R.id.home_search);
         TextInputLayout searchLayout = activity.findViewById(R.id.home_search_layout);
