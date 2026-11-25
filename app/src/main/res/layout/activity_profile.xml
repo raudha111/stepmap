@@ -4,8 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/app_background"
-    android:fillViewport="true"
-    android:clipToPadding="false">
+    android:clipToPadding="false"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -29,6 +29,7 @@
                 app:tint="@color/text_primary" />
 
             <TextView
+                android:id="@+id/profile_title"
                 style="@style/ScreenTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -72,9 +73,9 @@
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:padding="20dp"
+                            android:scaleType="fitCenter"
                             android:src="@drawable/ic_person_outline"
-                            android:tint="@color/accent"
-                            android:scaleType="fitCenter" />
+                            android:tint="@color/accent" />
 
                     </FrameLayout>
 
@@ -107,8 +108,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:paddingVertical="22dp"
-                        android:paddingHorizontal="16dp">
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="22dp">
 
                         <TextView
                             style="@style/SectionTitle"
@@ -124,8 +125,8 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:orientation="horizontal"
                             android:gravity="center_vertical"
+                            android:orientation="horizontal"
                             android:paddingVertical="8dp">
 
                             <TextView
@@ -133,11 +134,11 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:fontFamily="@font/fredoka"
-                                android:text="Gender"
                                 android:paddingVertical="14dp"
+                                android:text="Gender"
                                 android:textColor="@color/text_secondary"
-                                android:textStyle="bold"
-                                android:textSize="15sp" />
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
 
                             <TextView
                                 android:id="@+id/profile_gender_value"
@@ -158,8 +159,8 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal"
                             android:gravity="center_vertical"
+                            android:orientation="horizontal"
                             android:paddingVertical="8dp">
 
                             <TextView
@@ -170,8 +171,8 @@
                                 android:paddingVertical="14dp"
                                 android:text="Age"
                                 android:textColor="@color/text_secondary"
-                                android:textStyle="bold"
-                                android:textSize="15sp" />
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
 
                             <TextView
                                 android:id="@+id/profile_age_value"
@@ -192,8 +193,8 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal"
                             android:gravity="center_vertical"
+                            android:orientation="horizontal"
                             android:paddingVertical="8dp">
 
                             <TextView
@@ -201,11 +202,11 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:fontFamily="@font/fredoka"
-                                android:text="Height"
                                 android:paddingVertical="14dp"
+                                android:text="Height"
                                 android:textColor="@color/text_secondary"
-                                android:textStyle="bold"
-                                android:textSize="15sp" />
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
 
                             <TextView
                                 android:id="@+id/profile_height_value"
@@ -244,30 +245,50 @@
                             android:id="@+id/dark_mode_switch"
                             android:layout_width="match_parent"
                             android:layout_height="58dp"
-                            android:fontFamily="@font/fredoka"
                             android:checked="false"
+                            android:fontFamily="@font/fredoka"
                             android:paddingHorizontal="4dp"
                             android:text="Dark mode"
-                            android:textStyle="bold"
-                            android:textColor="@color/text_primary" />
+                            android:textColor="@color/text_primary"
+                            android:textStyle="bold" />
 
                         <View
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
                             android:background="@color/outline" />
 
+                        <!-- Admin Mode -->
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/admin_mode_switch"
+                            android:layout_width="match_parent"
+                            android:layout_height="58dp"
+                            android:checked="false"
+                            android:fontFamily="@font/fredoka"
+                            android:paddingHorizontal="4dp"
+                            android:text="Admin mode"
+                            android:textColor="@color/text_primary"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <View
+                            android:id="@+id/admin_mode_divider"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/outline"
+                            android:visibility="gone" />
+
                         <!-- Profile Details -->
                         <LinearLayout
                             android:id="@+id/profile_details_row"
                             android:layout_width="match_parent"
                             android:layout_height="58dp"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical"
-                            android:paddingStart="4dp"
-                            android:paddingEnd="4dp"
+                            android:background="?attr/selectableItemBackground"
                             android:clickable="true"
                             android:focusable="true"
-                            android:background="?attr/selectableItemBackground">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp">
 
                             <TextView
                                 android:layout_width="0dp"
@@ -275,24 +296,25 @@
                                 android:layout_weight="1"
                                 android:fontFamily="@font/fredoka"
                                 android:text="Profile details"
+                                android:textColor="@color/text_primary"
                                 android:textSize="16sp"
-                                android:textStyle="bold"
-                                android:textColor="@color/text_primary" />
+                                android:textStyle="bold" />
 
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:padding="6dp"
-                                android:src="@drawable/ic_chevron_right"
-                                android:tint="@color/text_secondary"
                                 android:contentDescription="Open profile details"
-                                android:scaleType="fitCenter" />
+                                android:padding="6dp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_chevron_right"
+                                android:tint="@color/text_secondary" />
 
                         </LinearLayout>
 
                     </LinearLayout>
 
                 </com.google.android.material.card.MaterialCardView>
+
 
                 <!-- Account Actions -->
                 <LinearLayout
@@ -307,13 +329,13 @@
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
+                        android:backgroundTint="@color/surface"
                         android:fontFamily="@font/fredoka"
                         android:text="Log out"
                         android:textColor="@color/primary"
-                        android:backgroundTint="@color/surface"
+                        android:textStyle="bold"
                         app:cornerRadius="16dp"
                         app:strokeColor="@color/outline"
-                        android:textStyle="bold"
                         app:strokeWidth="1dp" />
 
                     <!-- Delete Profile -->
@@ -323,12 +345,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:layout_marginTop="8dp"
+                        android:backgroundTint="@color/error_container"
                         android:fontFamily="@font/fredoka"
                         android:text="Delete profile"
                         android:textColor="@color/error"
-                        android:backgroundTint="@color/error_container"
-                        app:cornerRadius="16dp"
                         android:textStyle="bold"
+                        app:cornerRadius="16dp"
                         app:strokeWidth="0dp" />
 
                 </LinearLayout>

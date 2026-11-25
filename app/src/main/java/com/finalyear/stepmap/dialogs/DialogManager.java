@@ -7,6 +7,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.TextView;
 import com.finalyear.stepmap.R;
+import com.finalyear.stepmap.data.AdminRepository;
 import com.finalyear.stepmap.utils.InputUtils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
@@ -14,8 +15,24 @@ import com.google.android.material.textfield.TextInputLayout;
 
 public final class DialogManager {
     private final Context context;
-    public DialogManager(Context context) { this.context = context; }
-
+    private final AdminRepository adminRepository;
+    private final AdminAuthenticationListener onAdminAuthenticated;
+    public interface AdminAuthenticationListener {
+        void onAuthenticated(
+                String adminId,
+                String username,
+                String pedestrianId
+        );
+    }
+    public DialogManager(
+            Context context,
+            AdminRepository adminRepository,
+            AdminAuthenticationListener onAdminAuthenticated
+    ) {
+        this.context = context;
+        this.adminRepository = adminRepository;
+        this.onAdminAuthenticated = onAdminAuthenticated;
+    }
     public void showRestrictedAccessDialog(String resourceName) {
         View content = LayoutInflater.from(context).inflate(R.layout.dialog_restricted_access, null, false);
         TextInputLayout pinLayout = content.findViewById(R.id.restricted_pin_layout);
@@ -119,5 +136,76 @@ public final class DialogManager {
                     }
                 })
                 .show();
+    }
+
+    public void showAdminLoginDialog(String pedestrianId) {
+        View content = LayoutInflater.from(context)
+                .inflate(R.layout.dialog_admin, null, false);
+
+        TextInputLayout passwordLayout =
+                content.findViewById(R.id.admin_pass_layout);
+        TextInputLayout usernameLayout =
+                content.findViewById(R.id.admin_username_layout);
+
+        TextInputEditText passwordInput =
+                content.findViewById(R.id.admin_pass);
+        TextInputEditText usernameInput =
+                content.findViewById(R.id.admin_username);
+
+        androidx.appcompat.app.AlertDialog dialog =
+                new MaterialAlertDialogBuilder(context)
+                        .setView(content)
+                        .setNegativeButton("Cancel", (d, which) -> d.dismiss())
+                        .setPositiveButton("Enter", null)
+                        .create();
+
+        dialog.setOnShowListener(ignored -> {
+            dialog.getButton(
+                    androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE
+            ).setOnClickListener(v -> {
+                String password = InputUtils.value(passwordInput);
+                String username = InputUtils.value(usernameInput);
+
+                passwordLayout.setError(null);
+                usernameLayout.setError(null);
+
+                if (username.isEmpty()) {
+                    usernameLayout.setError("Enter the admin username");
+                    usernameInput.requestFocus();
+                    return;
+                }
+
+                if (password.isEmpty()) {
+                    passwordLayout.setError("Enter the admin password");
+                    passwordInput.requestFocus();
+                    return;
+                }
+
+                // Authenticate admin and associate with current pedestrian if the ped_id is null
+                String adminId = adminRepository.authenticateAndAssociate(
+                        username,
+                        password,
+                        pedestrianId
+                );
+
+                if (adminId != null) {
+                    dialog.dismiss();
+
+                    if (onAdminAuthenticated != null) {
+                        onAdminAuthenticated.onAuthenticated(
+                                adminId,
+                                username,
+                                pedestrianId
+                        );
+                    }
+                } else {
+                    passwordLayout.setError("Incorrect username or password, or account belongs to another profile");
+                    passwordInput.setText("");
+                    passwordInput.requestFocus();
+                }
+            });
+        });
+
+        dialog.show();
     }
 }

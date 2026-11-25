@@ -15,7 +15,7 @@ import java.util.Set;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "stepmap.db";
-    private static final int DATABASE_VERSION = 5;
+    private static final int DATABASE_VERSION = 6;
 
     public DatabaseHelper(Context context) {
         this(context, DATABASE_NAME);
@@ -43,7 +43,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "CREATE TABLE TB_ADMIN (" +
                         "ADMIN_ID TEXT PRIMARY KEY, " +
                         "ADMIN_USERNAME TEXT NOT NULL UNIQUE, " +
-                        "ADMIN_PASSWORD TEXT NOT NULL" +
+                        "ADMIN_PASSWORD TEXT NOT NULL, " +
+                        "PED_ID TEXT REFERENCES TB_PEDESTRIAN(PED_ID) ON DELETE SET NULL" +
                         ")"
         );
 
@@ -193,6 +194,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         "MIN(FK_EDGE_START, FK_EDGE_END), " +
                         "MAX(FK_EDGE_START, FK_EDGE_END))"
         );
+
+        db.execSQL("CREATE UNIQUE INDEX idx_admin_pedestrian ON TB_ADMIN(PED_ID)");
 
         db.execSQL(
                 "CREATE INDEX idx_edge_connection " +
@@ -544,6 +547,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             floorScale.put("FLOOR_METRES_PER_PIXEL", 0.050525);
             db.update("TB_FLOOR", floorScale, "FLOOR_ID = ?",
                     new String[]{"floor001"});
+        }
+        if (oldVersion < 6) {
+            db.execSQL(
+                    "ALTER TABLE TB_ADMIN ADD COLUMN " +
+                            "PED_ID TEXT REFERENCES TB_PEDESTRIAN(PED_ID) ON DELETE SET NULL"
+            );
+
+            db.execSQL(
+                    "CREATE UNIQUE INDEX idx_admin_pedestrian ON TB_ADMIN(PED_ID)"
+            );
         }
     }
 

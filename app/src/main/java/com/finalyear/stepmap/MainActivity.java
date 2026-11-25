@@ -18,6 +18,8 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.finalyear.stepmap.data.AdminRepository;
 import com.finalyear.stepmap.data.BuildingRepository;
 import com.finalyear.stepmap.data.FloorRepository;
 import com.finalyear.stepmap.data.GlobalSearchRepository;
@@ -60,6 +62,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private GlobalSearchRepository globalSearchRepository;
     private BuildingRepository buildingRepository;
     private ProfileRepository profileRepository;
+    private AdminRepository adminRepository;
     private DatabaseHelper databaseHelper;
     private FloorRepository floorRepository;
     private DialogManager dialogManager;
@@ -106,6 +109,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
 
         databaseHelper = new DatabaseHelper(this);
         floorRepository = new FloorRepository(databaseHelper);
+        adminRepository = new AdminRepository(databaseHelper);
         mapRepository = new MapRepository(databaseHelper);
         buildingRepository = new BuildingRepository(databaseHelper, floorRepository);
         nodeRepository = new NodeRepository(databaseHelper);
@@ -119,7 +123,18 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 roomRepository,
                 nodeRepository
         );
-        dialogManager = new DialogManager(this);
+        dialogManager = new DialogManager(
+                this,
+                adminRepository,
+                (adminId, username, pedestrianId) -> {
+                    appState.startAdminSession(
+                            adminId,
+                            username,
+                            pedestrianId
+                    );
+                    profileScreen.refreshAdminModeSwitch();
+                }
+        );
         profileRepository.setDatabaseHelper(databaseHelper);
 
         if (savedInstanceState != null && savedInstanceState.containsKey("screen")) {

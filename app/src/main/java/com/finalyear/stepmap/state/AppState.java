@@ -50,6 +50,11 @@ public class AppState {
     private String setupAge = "";
     private String setupHeight = "";
 
+    // Admin
+    private String activeAdminId;
+    private String activeAdminUsername;
+    private String activeAdminPedestrianId;
+
     public void saveInstanceState(Bundle outState) {
         outState.putString(KEY_SELECTED_MAP, selectedMapId);
         outState.putString(KEY_SELECTED_BUILDING, selectedBuilding == null ? "" : selectedBuilding.buildId);
@@ -242,5 +247,35 @@ public class AppState {
         setupGender = "";
         setupAge = "";
         setupHeight = "";
+    }
+
+    // Admin
+    public void startAdminSession(String adminId, String username, String pedestrianId) {
+        activeAdminId = adminId;
+        activeAdminUsername = username;
+        activeAdminPedestrianId = pedestrianId;
+    }
+
+    public void endAdminSession() {
+        activeAdminId = null;
+        activeAdminUsername = null;
+        activeAdminPedestrianId = null;
+    }
+
+    public boolean isAdminSessionActive() {
+        return activeAdminId != null
+                && activeAdminPedestrianId != null;
+    }
+
+    public String getActiveAdminId() {
+        return activeAdminId;
+    }
+
+    public String getActiveAdminUsername() {
+        return activeAdminUsername;
+    }
+
+    public String getActiveAdminPedestrianId() {
+        return activeAdminPedestrianId;
     }
 }
