@@ -40,8 +40,8 @@
                 style="@style/SupportingText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:maxLines="1"
                 android:ellipsize="end"
+                android:maxLines="1"
                 android:text="Building · Floor" />
 
         </LinearLayout>
@@ -52,30 +52,52 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:clipToPadding="false"
         android:fillViewport="true"
-        android:clipToPadding="false">
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="16dp"
+            android:paddingTop="8dp"
             android:paddingBottom="20dp">
 
             <!-- Floor plan -->
-            <FrameLayout
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Stepmap.Card"
                 android:layout_width="match_parent"
-                android:layout_height="300dp"
-                android:layout_marginTop="8dp">
+                android:layout_height="wrap_content">
 
-                <com.finalyear.stepmap.FloorPlanView
-                    android:id="@+id/walkpath_floor_plan"
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
+                    android:layout_height="320dp"
+                    android:padding="8dp">
 
-            </FrameLayout>
+                    <com.finalyear.stepmap.FloorPlanView
+                        android:id="@+id/walkpath_floor_plan"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
 
-            <!-- Path authoring controls -->
+                    <!-- Edit connection mode -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/edit_connections_button"
+                        style="@style/Widget.Material3.Button.IconButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_gravity="bottom|end"
+                        android:contentDescription="Enable connection editing mode"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        app:icon="@drawable/ic_edit"
+                        app:iconTint="@color/text_primary"
+                        app:iconSize="20dp" />
+
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Path controls -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Stepmap.Card"
                 android:layout_width="match_parent"
@@ -86,49 +108,25 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="16dp">
 
                     <TextView
                         style="@style/SectionTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Define a walkable path" />
+                        android:text="Path" />
 
                     <TextView
+                        android:id="@+id/path_instruction"
                         style="@style/SupportingText"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="5dp"
-                        android:text="Tap saved nodes in walking order. Selected nodes get an amber ring and lines connect them." />
+                        android:text="Click a node and its pairing, then create a connection!" />
 
                     <View
                         style="@style/Divider"
-                        android:layout_marginVertical="16dp" />
-
-                    <!-- Current path -->
-                    <TextView
-                        style="@style/SectionTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Current path" />
-
-                    <TextView
-                        android:id="@+id/selected_path_count"
-                        style="@style/SupportingText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:text="Selected nodes: 0" />
-
-                    <TextView
-                        android:id="@+id/selected_path_preview"
-                        style="@style/SupportingText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:minHeight="40dp"
-                        android:text="No nodes selected"
-                        android:textColor="@color/text_primary" />
+                        android:layout_marginVertical="14dp" />
 
                     <TextView
                         android:id="@+id/saved_path_count"
@@ -137,115 +135,73 @@
                         android:layout_height="wrap_content"
                         android:text="Saved paths: 0" />
 
-                    <View
-                        style="@style/Divider"
-                        android:layout_marginVertical="16dp" />
-
-                    <!-- Path editing -->
-                    <TextView
-                        style="@style/SectionTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Edit path" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/undo_path_button"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:layout_marginTop="10dp"
-                        android:enabled="false"
-                        android:text="Undo last node" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/clear_path_button"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:layout_marginTop="8dp"
-                        android:enabled="false"
-                        android:text="Clear path" />
-
-                    <View
-                        style="@style/Divider"
-                        android:layout_marginVertical="16dp" />
-
-                    <!-- Save path -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/save_path_button"
-                        android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:enabled="false"
-                        android:text="Save path" />
-
-
-                    <View
-                        style="@style/Divider"
-                        android:layout_marginVertical="16dp" />
-
-                    <TextView
-                        style="@style/SectionTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Manage saved connections" />
-
-                    <TextView
-                        style="@style/SupportingText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
-                        android:text="Remove an incorrect connection between two nodes without deleting the nodes themselves." />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/edit_connections_button"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:layout_marginTop="10dp"
-                        android:text="Edit Connections" />
-
+                    <!-- Path action buttons -->
                     <LinearLayout
-                        android:id="@+id/connection_edit_panel"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:visibility="gone">
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                        <TextView
-                            style="@style/SupportingText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:text="Tap two nodes that are directly connected by a saved path. Both selections get an amber ring." />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/undo_path_button"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:enabled="false"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="2dp"
+                            android:singleLine="true"
+                            android:maxLines="1"
+                            android:text="Undo"
+                            android:textSize="14sp" />
 
-                        <TextView
-                            android:id="@+id/selected_connection_preview"
-                            style="@style/SupportingText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:minHeight="48dp"
-                            android:text="Tap the first node of the connection."
-                            android:textColor="@color/text_primary" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/clear_path_button"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:enabled="false"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="2dp"
+                            android:singleLine="true"
+                            android:maxLines="1"
+                            android:text="Clear"
+                            android:textSize="14sp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/remove_connection_button"
-                            android:layout_width="match_parent"
-                            android:layout_height="50dp"
-                            android:layout_marginTop="10dp"
-                            android:enabled="false"
-                            android:text="Remove Connection" />
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="2dp"
+                            android:singleLine="true"
+                            android:maxLines="1"
+                            android:text="Remove"
+                            android:textSize="14sp"
+                            android:visibility="gone" />
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/cancel_connection_button"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="50dp"
-                            android:layout_marginTop="8dp"
-                            android:text="Cancel" />
+                            android:id="@+id/save_path_button"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:enabled="false"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="2dp"
+                            android:singleLine="true"
+                            android:maxLines="1"
+                            android:text="Save"
+                            android:textSize="14sp" />
 
                     </LinearLayout>
-
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

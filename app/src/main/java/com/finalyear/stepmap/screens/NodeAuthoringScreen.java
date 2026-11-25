@@ -4,10 +4,11 @@ import android.app.Activity;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 
 import com.finalyear.stepmap.FloorPlanView;
 import com.finalyear.stepmap.R;
-import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.data.NodeRepository;
 import com.finalyear.stepmap.data.RoomRepository;
 import com.finalyear.stepmap.data.ProfileRepository;
@@ -93,9 +94,9 @@ public final class NodeAuthoringScreen {
         this.host = host;
     }
 
-// =====================================
-// INITIALIZATION AND VIEW BINDING
-// =====================================
+    // =====================================
+    // INITIALIZATION AND VIEW BINDING
+    // =====================================
 
     // Binds the views, initializes the selected floor, and registers authoring listeners.
     public void bind() {
@@ -187,7 +188,7 @@ public final class NodeAuthoringScreen {
         saveButton.setEnabled(false);
         deleteButton.setEnabled(false);
 
-        placementButton.setText("Enable placement mode");
+        updatePlacementButton();
 
         // Handle new map positions.
         floorPlanView.setOnNodePlacedListener(coordinate -> {
@@ -201,7 +202,7 @@ public final class NodeAuthoringScreen {
 
             coordinatePreview.setText(String.format(
                     Locale.US,
-                    "Selected position: X = %.2f, Y = %.2f",
+                    "X = %.2f  Y = %.2f",
                     coordinate.getXCoord(),
                     coordinate.getYCoord()
             ));
@@ -252,11 +253,7 @@ public final class NodeAuthoringScreen {
                 refreshMapMarkers();
             }
 
-            placementButton.setText(
-                    placementEnabled
-                            ? "Disable placement mode"
-                            : "Enable placement mode"
-            );
+            updatePlacementButton();
         });
 
         // Save a new node or update the selected node.
@@ -386,11 +383,7 @@ public final class NodeAuthoringScreen {
 
             dialogs.showConfirmation(
                     "Delete node",
-                    "Delete " + nodeToDelete.getName() + "?"
-                            + ("ROOM".equals(nodeToDelete.getNodeType())
-                            ? " Its room record and connected path legs will also be removed."
-                            : " Connected path legs will also be removed.")
-                            + " Unaffected path segments and other manual nodes will remain.",
+                    "Delete " + nodeToDelete.getName() + "?",
                     "Delete",
                     () -> {
                         if (!requireAdminSession()) {
@@ -549,5 +542,31 @@ public final class NodeAuthoringScreen {
         host.showScreen(Screen.SEARCH, false);
 
         return false;
+    }
+
+    private void updatePlacementButton() {
+        placementButton.setSelected(placementEnabled);
+
+        placementButton.setContentDescription(
+                placementEnabled
+                        ? "Disable node placement mode"
+                        : "Enable node placement mode"
+        );
+
+        if (placementEnabled) {
+            placementButton.setIconTintResource(R.color.white);
+            placementButton.setBackgroundTintList(
+                    ColorStateList.valueOf(
+                            activity.getColor(R.color.accent)
+                    )
+            );
+            placementButton.setElevation(8f);
+        } else {
+            placementButton.setIconTintResource(R.color.text_primary);
+            placementButton.setBackgroundTintList(
+                    ColorStateList.valueOf(Color.TRANSPARENT)
+            );
+            placementButton.setElevation(0f);
+        }
     }
 }
