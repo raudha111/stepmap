@@ -19,6 +19,11 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import android.graphics.drawable.GradientDrawable;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.view.animation.DecelerateInterpolator;
+
 import com.finalyear.stepmap.data.AdminRepository;
 import com.finalyear.stepmap.data.BuildingRepository;
 import com.finalyear.stepmap.data.FloorRepository;
@@ -154,7 +159,10 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         } else {
             showScreen(Screen.HOME, false);
         }
-        //MapCoordinateTest.runTest();
+
+        if (savedInstanceState == null) {
+            showSplashOverlay();
+        }
     }
 
     private void initializeScreens() {
@@ -446,6 +454,50 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
             showScreen(screenNavigator.pop(), false);
         }
     }
+
+    private void showSplashOverlay() {
+        FrameLayout content = findViewById(android.R.id.content);
+
+        FrameLayout splash = new FrameLayout(this);
+        splash.setBackgroundResource(R.drawable.splash_background);
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.stepmap_logo);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+
+        FrameLayout.LayoutParams logoParams = new FrameLayout.LayoutParams(
+                dpToPx(150),
+                dpToPx(150),
+                Gravity.CENTER
+        );
+
+        splash.addView(logo, logoParams);
+
+        content.addView(splash, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+
+        logo.setScaleX(0.5f);
+        logo.setScaleY(0.5f);
+
+        logo.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(1500)
+                .setInterpolator(new DecelerateInterpolator())
+                .withEndAction(() -> splash.animate()
+                        .alpha(0f)
+                        .setDuration(300)
+                        .withEndAction(() -> content.removeView(splash))
+                        .start())
+                .start();
+    }
+
+    private int dpToPx(float dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
 
     @Override
     public void onBackPressed() {
