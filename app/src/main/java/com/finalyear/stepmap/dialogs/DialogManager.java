@@ -13,6 +13,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import android.os.Handler;
+import android.os.Looper;
+
 public final class DialogManager {
     private final Context context;
     private final AdminRepository adminRepository;
@@ -138,6 +141,24 @@ public final class DialogManager {
                 .show();
     }
 
+    private androidx.appcompat.app.AlertDialog showLoadingDialog(String message) {
+        View content = LayoutInflater.from(context)
+                .inflate(R.layout.dialog_loading, null, false);
+
+        ((TextView) content.findViewById(R.id.loading_message))
+                .setText(message);
+
+        androidx.appcompat.app.AlertDialog loadingDialog =
+                new MaterialAlertDialogBuilder(context)
+                        .setView(content)
+                        .setCancelable(false)
+                        .create();
+
+        loadingDialog.show();
+
+        return loadingDialog;
+    }
+
     public void showAdminLoginDialog(String pedestrianId) {
         View content = LayoutInflater.from(context)
                 .inflate(R.layout.dialog_admin, null, false);
@@ -181,28 +202,77 @@ public final class DialogManager {
                     return;
                 }
 
-                // Authenticate admin and associate with current pedestrian if the ped_id is null
-                String adminId = adminRepository.authenticateAndAssociate(
-                        username,
-                        password,
-                        pedestrianId
-                );
+                // Prevent multiple login attempts.
+                dialog.getButton(
+                        androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE
+                ).setEnabled(false);
 
-                if (adminId != null) {
-                    dialog.dismiss();
+                // Show loading dialog while authenticating.
+                androidx.appcompat.app.AlertDialog loadingDialog =
+                        showLoadingDialog("Verifying admin credentials...");
 
-                    if (onAdminAuthenticated != null) {
-                        onAdminAuthenticated.onAuthenticated(
-                                adminId,
+                // Authenticate in the background.
+                new Thread(() -> {
+
+                    String adminId = null;
+                    RuntimeException authError = null;
+
+                    try {
+                        adminId = adminRepository.authenticateAndAssociate(
                                 username,
+                                password,
                                 pedestrianId
                         );
+                    } catch (RuntimeException error) {
+                        authError = error;
                     }
-                } else {
-                    passwordLayout.setError("Incorrect username or password, or account belongs to another profile");
-                    passwordInput.setText("");
-                    passwordInput.requestFocus();
-                }
+
+                    String result = adminId;
+                    RuntimeException failure = authError;
+
+                    // Return to the main thread to update the UI.
+                    new Handler(Looper.getMainLooper()).post(() -> {
+
+                        loadingDialog.dismiss();
+
+                        if (failure != null) {
+                            dialog.getButton(
+                                    androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE
+                            ).setEnabled(true);
+
+                            showError(
+                                    "Login failed",
+                                    "Unable to verify admin credentials. Please try again."
+                            );
+                            return;
+                        }
+
+                        if (result != null) {
+                            dialog.dismiss();
+
+                            if (onAdminAuthenticated != null) {
+                                onAdminAuthenticated.onAuthenticated(
+                                        result,
+                                        username,
+                                        pedestrianId
+                                );
+                            }
+
+                        } else {
+                            dialog.getButton(
+                                    androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE
+                            ).setEnabled(true);
+
+                            passwordLayout.setError(
+                                    "Incorrect username or password, or account belongs to another profile"
+                            );
+
+                            passwordInput.setText("");
+                            passwordInput.requestFocus();
+                        }
+                    });
+
+                }).start();
             });
         });
 

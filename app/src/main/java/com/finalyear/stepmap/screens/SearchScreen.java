@@ -16,9 +16,11 @@ import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.data.NodeRepository;
 import com.finalyear.stepmap.data.RoomRepository;
 import com.finalyear.stepmap.data.WalkPathRepository;
+import com.finalyear.stepmap.data.ProfileRepository;
 import com.finalyear.stepmap.dialogs.DialogManager;
 import com.finalyear.stepmap.model.Building;
 import com.finalyear.stepmap.model.Node;
+import com.finalyear.stepmap.model.Pedestrian;
 import com.finalyear.stepmap.model.Room;
 import com.finalyear.stepmap.model.WalkablePath;
 import com.finalyear.stepmap.navigation.Screen;
@@ -47,6 +49,7 @@ public final class SearchScreen {
     private final NodeRepository nodeRepository;
     private final WalkPathRepository walkPathRepository;
     private final RoomRepository roomRepository;
+    private final ProfileRepository profileRepository;
     private final DialogManager dialogs;
     private final ScreenHost host;
 
@@ -62,6 +65,7 @@ public final class SearchScreen {
             NodeRepository nodeRepository,
             WalkPathRepository walkPathRepository,
             RoomRepository roomRepository,
+            ProfileRepository profileRepository,
             DialogManager dialogs,
             ScreenHost host
     ) {
@@ -70,6 +74,7 @@ public final class SearchScreen {
         this.nodeRepository = nodeRepository;
         this.walkPathRepository = walkPathRepository;
         this.roomRepository = roomRepository;
+        this.profileRepository = profileRepository;
         this.dialogs = dialogs;
         this.host = host;
     }
@@ -83,6 +88,7 @@ public final class SearchScreen {
      */
     public void bind() {
         bindNavigation();
+        setupNodeAuthoringButton();
 
         Building building = state.getSelectedBuilding();
         String floor = state.getSelectedFloor();
@@ -100,15 +106,49 @@ public final class SearchScreen {
     // =====================================
 
     /**
+     * Enable node authoring if Admin mode is active
+     */
+    private void setupNodeAuthoringButton() {
+        View nodeAuthoringContainer =
+                activity.findViewById(R.id.node_authoring_container);
+
+        View nodeAuthoringButton =
+                activity.findViewById(R.id.node_authoring_button);
+
+        String adminPedestrianId = state.getActiveAdminPedestrianId();
+
+        boolean isAdmin = state.isAdminSessionActive()
+                && adminPedestrianId != null
+                && adminPedestrianId.equals(getCurrentPedestrianId());
+
+        nodeAuthoringContainer.setVisibility(
+                isAdmin ? View.VISIBLE : View.GONE
+        );
+
+        nodeAuthoringButton.setOnClickListener(v -> {
+            String currentPedestrianId = getCurrentPedestrianId();
+
+            boolean validSession = state.isAdminSessionActive()
+                    && state.getActiveAdminId() != null
+                    && state.getActiveAdminPedestrianId() != null
+                    && state.getActiveAdminPedestrianId()
+                    .equals(currentPedestrianId);
+
+            if (!validSession) {
+                nodeAuthoringContainer.setVisibility(View.GONE);
+                return;
+            }
+
+            host.showScreen(Screen.NODE_AUTHORING, true);
+        });
+    }
+
+    /**
      * Connects the screen navigation buttons.
      */
     private void bindNavigation() {
         activity.findViewById(R.id.back_button)
                 .setOnClickListener(v -> host.navigateBack());
-
-        activity.findViewById(R.id.node_authoring_button)
-                .setOnClickListener(v ->
-                        host.showScreen(Screen.NODE_AUTHORING, true));
     }
 
     /**
@@ -139,6 +179,12 @@ public final class SearchScreen {
         }
 
         mapStatus.setVisibility(View.GONE);
+    }
+
+    private String getCurrentPedestrianId() {
+        Pedestrian profile = profileRepository.getLocalProfile();
+
+        return profile == null ? null : profile.getPedId();
     }
 
     /**

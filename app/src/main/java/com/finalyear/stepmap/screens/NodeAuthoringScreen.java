@@ -10,6 +10,7 @@ import com.finalyear.stepmap.R;
 import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.data.NodeRepository;
 import com.finalyear.stepmap.data.RoomRepository;
+import com.finalyear.stepmap.data.ProfileRepository;
 import com.finalyear.stepmap.data.WalkPathRepository;
 import com.finalyear.stepmap.dialogs.DialogManager;
 import com.finalyear.stepmap.model.Building;
@@ -17,6 +18,7 @@ import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.model.Node;
 import com.finalyear.stepmap.model.Room;
 import com.finalyear.stepmap.model.WalkablePath;
+import com.finalyear.stepmap.model.Pedestrian;
 import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.state.AppState;
 
@@ -39,6 +41,7 @@ public final class NodeAuthoringScreen {
     private final NodeRepository nodeRepository;
     private final WalkPathRepository walkPathRepository;
     private final RoomRepository roomRepository;
+    private final ProfileRepository profileRepository;
     private final DialogManager dialogs;
     private final ScreenHost host;
 
@@ -76,6 +79,7 @@ public final class NodeAuthoringScreen {
             NodeRepository nodeRepository,
             WalkPathRepository walkPathRepository,
             RoomRepository roomRepository,
+            ProfileRepository profileRepository,
             DialogManager dialogs,
             ScreenHost host
     ) {
@@ -84,6 +88,7 @@ public final class NodeAuthoringScreen {
         this.nodeRepository = nodeRepository;
         this.walkPathRepository = walkPathRepository;
         this.roomRepository = roomRepository;
+        this.profileRepository = profileRepository;
         this.dialogs = dialogs;
         this.host = host;
     }
@@ -94,6 +99,10 @@ public final class NodeAuthoringScreen {
 
     // Binds the views, initializes the selected floor, and registers authoring listeners.
     public void bind() {
+        if (!requireAdminSession()) {
+            return;
+        }
+
         floorPlanView = activity.findViewById(R.id.authoring_floor_plan);
         placementButton = activity.findViewById(R.id.placement_mode_button);
         saveButton = activity.findViewById(R.id.save_node_button);
@@ -142,7 +151,8 @@ public final class NodeAuthoringScreen {
 
         // Restrict authoring to FSKM CS1 Floor 2.
         boolean supportedFloor = building != null
-                && MapRepository.MAP_FSKM.equals(building.mapId)
+                && "map001".equals(building.getMapId())
+                && "build001".equals(building.getBuildId())
                 && "2".equals(floor);
 
         if (!supportedFloor || currentFloorKey == null) {
@@ -251,6 +261,9 @@ public final class NodeAuthoringScreen {
 
         // Save a new node or update the selected node.
         saveButton.setOnClickListener(v -> {
+            if (!requireAdminSession()) {
+                return;
+            }
             String nodeName = nodeNameInput.getText()
                     .toString()
                     .trim();
@@ -362,6 +375,9 @@ public final class NodeAuthoringScreen {
 
         // Delete the selected node and its connected paths.
         deleteButton.setOnClickListener(v -> {
+            if (!requireAdminSession()) {
+                return;
+            }
             if (selectedNode == null) {
                 return;
             }
@@ -377,6 +393,9 @@ public final class NodeAuthoringScreen {
                             + " Unaffected path segments and other manual nodes will remain.",
                     "Delete",
                     () -> {
+                        if (!requireAdminSession()) {
+                            return;
+                        }
                         try {
                             if (!walkPathRepository.deleteNodeAndConnectedPaths(
                                     currentFloorKey,
@@ -421,9 +440,9 @@ public final class NodeAuthoringScreen {
                 });
     }
 
-// =====================================
-// MAP DISPLAY
-// =====================================
+    // =====================================
+    // MAP DISPLAY
+    // =====================================
 
     // Refreshes saved nodes, the pending placement marker, selection highlights, and path overlays.
     private void refreshMapMarkers() {
@@ -477,9 +496,9 @@ public final class NodeAuthoringScreen {
         floorPlanView.setSavedPathSegments(savedPathSegments);
     }
 
-// =====================================
-// FLOOR IDENTIFICATION
-// =====================================
+    // =====================================
+    // FLOOR IDENTIFICATION
+    // =====================================
 
     // Resolves the selected floor's database key when the building and floor are valid.
     private String getCurrentFloorKey() {
@@ -494,12 +513,41 @@ public final class NodeAuthoringScreen {
         return state.getSelectedFloorId();
     }
 
-// =====================================
-// DISPLAY HELPERS
-// =====================================
+    // =====================================
+    // HELPERS
+    // =====================================
 
     // Updates the displayed count of saved nodes.
     private void updateNodeCount() {
         savedNodeCount.setText("Saved nodes: " + existingNodes.size());
+    }
+
+    private boolean hasValidAdminSession() {
+        Pedestrian profile = profileRepository.getLocalProfile();
+
+        String currentPedestrianId =
+                profile == null ? null : profile.getPedId();
+
+        return state.isAdminSessionActive()
+                && state.getActiveAdminId() != null
+                && state.getActiveAdminPedestrianId() != null
+                && currentPedestrianId != null
+                && state.getActiveAdminPedestrianId()
+                .equals(currentPedestrianId);
+    }
+
+    private boolean requireAdminSession() {
+        if (hasValidAdminSession()) {
+            return true;
+        }
+
+        dialogs.showError(
+                "Admin access required",
+                "Your Admin session is no longer valid."
+        );
+
+        host.showScreen(Screen.SEARCH, false);
+
+        return false;
     }
 }

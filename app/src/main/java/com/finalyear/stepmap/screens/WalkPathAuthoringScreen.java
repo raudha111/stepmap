@@ -10,10 +10,13 @@ import com.finalyear.stepmap.R;
 import com.finalyear.stepmap.data.MapRepository;
 import com.finalyear.stepmap.data.NodeRepository;
 import com.finalyear.stepmap.data.WalkPathRepository;
+import com.finalyear.stepmap.data.ProfileRepository;
 import com.finalyear.stepmap.dialogs.DialogManager;
 import com.finalyear.stepmap.model.Building;
 import com.finalyear.stepmap.model.Node;
 import com.finalyear.stepmap.model.WalkablePath;
+import com.finalyear.stepmap.model.Pedestrian;
+import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.state.AppState;
 import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.model.MapMetadata;
@@ -30,6 +33,7 @@ public class WalkPathAuthoringScreen {
     private final AppState state;
     private final NodeRepository nodeRepository;
     private final WalkPathRepository walkPathRepository;
+    private final ProfileRepository profileRepository;
     private final DialogManager dialogs;
     private final ScreenHost host;
 
@@ -65,6 +69,7 @@ public class WalkPathAuthoringScreen {
             AppState state,
             NodeRepository nodeRepository,
             WalkPathRepository walkPathRepository,
+            ProfileRepository profileRepository,
             DialogManager dialogs,
             ScreenHost host
     ) {
@@ -72,11 +77,16 @@ public class WalkPathAuthoringScreen {
         this.state = state;
         this.nodeRepository = nodeRepository;
         this.walkPathRepository = walkPathRepository;
+        this.profileRepository = profileRepository;
         this.dialogs = dialogs;
         this.host = host;
     }
 
     public void bind() {
+
+        if (!requireAdminSession()) {
+            return;
+        }
 
         floorPlanView = activity.findViewById(R.id.walkpath_floor_plan);
 
@@ -179,6 +189,10 @@ public class WalkPathAuthoringScreen {
     // ---------------------------------------------------------
 
     private void selectNode(Node node) {
+
+        if (!requireAdminSession()) {
+            return;
+        }
 
         if (node == null) return;
 
@@ -392,6 +406,10 @@ public class WalkPathAuthoringScreen {
 
     private void undoLastNode() {
 
+        if (!requireAdminSession()) {
+            return;
+        }
+
         if (selectedPathNodes.isEmpty()) return;
 
         // Remove the generated nodes belonging to the last segment.
@@ -421,6 +439,10 @@ public class WalkPathAuthoringScreen {
 
     private void clearPath() {
 
+        if (!requireAdminSession()) {
+            return;
+        }
+
         // Remove temporary generated nodes from the map's node list.
         for (List<Node> segment : generatedNodesBySegment) {
             existingNodes.removeAll(segment);
@@ -435,6 +457,10 @@ public class WalkPathAuthoringScreen {
         updatePathPreview();
     }
     private void savePath() {
+
+        if (!requireAdminSession()) {
+            return;
+        }
 
         if (selectedPathNodes.size() < 2) {
             dialogs.showError(
@@ -466,6 +492,10 @@ public class WalkPathAuthoringScreen {
     // ---------------------------------------------------------
 
     private void enterConnectionEditMode() {
+
+        if (!requireAdminSession()) {
+            return;
+        }
 
         if (!selectedPathNodes.isEmpty()) {
             dialogs.showError(
@@ -621,6 +651,10 @@ public class WalkPathAuthoringScreen {
 
     private void confirmRemoveConnection() {
 
+        if (!requireAdminSession()) {
+            return;
+        }
+
         if (selectedConnectionNodes.size() != 2) return;
 
         Node first = selectedConnectionNodes.get(0);
@@ -644,6 +678,10 @@ public class WalkPathAuthoringScreen {
                         + "? The nodes themselves will remain on the floor plan.",
                 "Remove",
                 () -> {
+
+                    if (!requireAdminSession()) {
+                        return;
+                    }
 
                     boolean removed = walkPathRepository.removeConnection(
                             currentFloorKey,
@@ -770,4 +808,34 @@ public class WalkPathAuthoringScreen {
             editConnectionsButton.setEnabled(false);
         }
     }
+
+    private boolean hasValidAdminSession() {
+        Pedestrian profile = profileRepository.getLocalProfile();
+
+        String currentPedestrianId =
+                profile == null ? null : profile.getPedId();
+
+        return state.isAdminSessionActive()
+                && state.getActiveAdminId() != null
+                && state.getActiveAdminPedestrianId() != null
+                && currentPedestrianId != null
+                && state.getActiveAdminPedestrianId()
+                .equals(currentPedestrianId);
+    }
+
+    private boolean requireAdminSession() {
+        if (hasValidAdminSession()) {
+            return true;
+        }
+
+        dialogs.showError(
+                "Admin access required",
+                "Your Admin session is no longer valid."
+        );
+
+        host.showScreen(Screen.SEARCH, false);
+
+        return false;
+    }
+
 }
