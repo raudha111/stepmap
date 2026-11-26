@@ -135,6 +135,11 @@ public final class ProfileScreen {
                         host.showScreen(Screen.HELP, true)
                 );
 
+        activity.findViewById(R.id.privacy_policy_row)
+                .setOnClickListener(v ->
+                        host.showScreen(Screen.PRIVACY_POLICY, true)
+                );
+
         setupAdminModeSwitch(profile.getPedId());
     }
 

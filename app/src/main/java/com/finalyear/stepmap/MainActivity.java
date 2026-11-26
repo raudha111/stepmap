@@ -239,34 +239,28 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         switch (screen) {
             case HOME:
                 setContentView(R.layout.activity_main);
-                installSensorDebugStrip();
                 homeScreen.bind();
                 break;
             case BUILDINGS:
                 setContentView(R.layout.activity_buildings);
-                installSensorDebugStrip();
                 buildingScreen.bind();
                 break;
             case FLOORS:
                 setContentView(R.layout.activity_floors);
-                installSensorDebugStrip();
                 floorScreen.bind();
                 break;
             case SEARCH:
                 setContentView(R.layout.activity_search);
-                installSensorDebugStrip();
                 applySelectedFloorMetadata(R.id.floorPlanView);
                 searchScreen.bind();
                 break;
             case NODE_AUTHORING:
                 setContentView(R.layout.activity_node_authoring);
-                installSensorDebugStrip();
                 applySelectedFloorMetadata(R.id.authoring_floor_plan);
                 nodeAuthoringScreen.bind();
                 break;
             case WALK_AUTHORING:
                 setContentView(R.layout.activity_walkpath_authoring);
-                installSensorDebugStrip();
                 applySelectedFloorMetadata(R.id.walkpath_floor_plan);
                 walkPathAuthoringScreen.bind();
                 break;
@@ -280,17 +274,14 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 break;
             case PROFILE:
                 setContentView(R.layout.activity_profile);
-                installSensorDebugStrip();
                 profileScreen.bind();
                 break;
             case PROFILE_DETAILS:
                 setContentView(R.layout.activity_profile_details);
-                installSensorDebugStrip();
                 profileDetailsScreen.bindProfileDetails();
                 break;
             case HELP:
                 setContentView(R.layout.activity_help);
-                installSensorDebugStrip();
 
                 findViewById(R.id.back_button)
                         .setOnClickListener(v -> navigateBack());
@@ -307,9 +298,14 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                                 )
                         ));
                 break;
+            case PRIVACY_POLICY:
+                setContentView(R.layout.activity_privacy_policy);
+
+                findViewById(R.id.back_button)
+                        .setOnClickListener(v -> navigateBack());
+                break;
             case PROFILE_SETUP:
                 setContentView(R.layout.activity_profile_setup);
-                installSensorDebugStrip();
                 profileSetupScreen.bindProfileSetup();
                 break;
         }
