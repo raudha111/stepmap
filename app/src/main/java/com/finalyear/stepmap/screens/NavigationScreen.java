@@ -309,6 +309,10 @@ public final class NavigationScreen {
                         "Return",
                         this::stopNavigation
                 ));
+
+        activity.findViewById(R.id.confirm_arrival_button)
+                .setOnClickListener(v -> confirmManualArrival());
+
     }
 
     // Ends the navigation session and clears the selected destination and starting position.
@@ -632,6 +636,7 @@ public final class NavigationScreen {
 
         if (consecutiveArrivalUpdates >= 2 && !arrivalDialogShown) {
             arrivalDialogShown = true;
+            disableConfirmArrivalButton();
             views.arrivalBanner.setVisibility(View.VISIBLE);
             Log.i(TAG, "Arrival confirmed at destination: " + arrivalDestinationId);
             saveCompletedTrack();
@@ -866,6 +871,26 @@ public final class NavigationScreen {
         return true;
     }
 
+    // Saves the navigation track when the user manually confirms arrival.
+    private void confirmManualArrival() {
+        if (arrivalDialogShown || trackSaveAttempted) {
+            return;
+        }
+
+        arrivalDialogShown = true;
+        consecutiveArrivalUpdates = 2;
+
+        disableConfirmArrivalButton();
+
+        if (views != null && views.arrivalBanner != null) {
+            views.arrivalBanner.setVisibility(View.VISIBLE);
+        }
+
+        Log.i(TAG, "Arrival manually confirmed by user");
+
+        saveCompletedTrack();
+    }
+
     // =====================================
     // FAILURE HANDLING
     // =====================================
@@ -906,5 +931,14 @@ public final class NavigationScreen {
                 "yyyy-MM-dd HH:mm:ss",
                 Locale.US
         ).format(new Date());
+    }
+
+    private void disableConfirmArrivalButton() {
+        View confirmButton = activity.findViewById(R.id.confirm_arrival_button);
+
+        if (confirmButton != null) {
+            confirmButton.setEnabled(false);
+            confirmButton.setAlpha(0.5f);
+        }
     }
 }

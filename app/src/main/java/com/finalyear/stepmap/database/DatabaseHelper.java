@@ -15,7 +15,7 @@ import java.util.Set;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "stepmap.db";
-    private static final int DATABASE_VERSION = 6;
+    private static final int DATABASE_VERSION = 8;
 
     public DatabaseHelper(Context context) {
         this(context, DATABASE_NAME);
@@ -173,12 +173,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         "TRACK_START_TIMESTAMP TEXT NOT NULL, " +
                         "TRACK_END_TIMESTAMP TEXT NOT NULL, " +
                         "TRACK_TIMESTAMP TEXT NOT NULL, " +
-                        "FK_PED_ID TEXT NOT NULL, " +
+                        "FK_PED_ID TEXT, " +
                         "FK_TRACK_ROOM_ID TEXT NOT NULL, " +
                         "FK_CURR_FLOOR_ID TEXT NOT NULL, " +
                         "FK_START_NODE_ID TEXT NOT NULL, " +
-                        "FOREIGN KEY (FK_PED_ID) REFERENCES TB_PEDESTRIAN(PED_ID), " +
-                        "FOREIGN KEY (FK_TRACK_ROOM_ID) REFERENCES TB_ROOM(ROOM_ID), " +
+                        "FOREIGN KEY (FK_PED_ID) REFERENCES TB_PEDESTRIAN(PED_ID) ON DELETE SET NULL, " +
+                        "FOREIGN KEY (FK_TRACK_ROOM_ID) REFERENCES TB_ROOM(ROOM_ID) ON DELETE CASCADE, " +
                         "FOREIGN KEY (FK_CURR_FLOOR_ID) REFERENCES TB_FLOOR(FLOOR_ID), " +
                         "FOREIGN KEY (FK_START_NODE_ID) REFERENCES TB_NODE(NODE_ID)" +
                         ")"
@@ -235,6 +235,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         // =====================================
 
         insertDummyData(db);
+
+        // =====================================
+        // SEED PRE-AUTHORED MAP DATA
+        // =====================================
+
+                MapSeeder.seedCS1Floor(db);
     }
 
 
@@ -511,7 +517,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         floor.put("FLOOR_MAP_WIDTH_PX", 6069);
         floor.put("FLOOR_MAP_HEIGHT_PX", 4233);
-        floor.put("FLOOR_METRES_PER_PIXEL", 0.050525);
+        floor.put("FLOOR_METRES_PER_PIXEL", 0.01828554);
 
         floor.put("FK_BUILD_ID", "build001");
         floor.put("FK_ADMIN_ID", "adm001");
@@ -556,6 +562,22 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
             db.execSQL(
                     "CREATE UNIQUE INDEX idx_admin_pedestrian ON TB_ADMIN(PED_ID)"
+            );
+        }
+
+        if (oldVersion < 7) {
+            migrateTrackDeletionRules(db);
+        }
+
+        if (oldVersion < 8) {
+            ContentValues floorScale = new ContentValues();
+            floorScale.put("FLOOR_METRES_PER_PIXEL", 0.01828554);
+
+            db.update(
+                    "TB_FLOOR",
+                    floorScale,
+                    "FLOOR_ID = ?",
+                    new String[]{"floor001"}
             );
         }
     }
@@ -690,6 +712,60 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX idx_track_pedestrian ON TB_TRACK(FK_PED_ID)");
         db.execSQL("CREATE INDEX idx_track_room ON TB_TRACK(FK_TRACK_ROOM_ID)");
         db.execSQL("CREATE INDEX idx_track_floor ON TB_TRACK(FK_CURR_FLOOR_ID)");
+        verifyForeignKeys(db);
+    }
+
+    private void migrateTrackDeletionRules(SQLiteDatabase db) {
+
+        // Create replacement table with the updated foreign-key rules.
+        db.execSQL(
+                "CREATE TABLE TB_TRACK_V7 (" +
+                        "TRACK_ID TEXT PRIMARY KEY, " +
+                        "TRACK_START_TIMESTAMP TEXT NOT NULL, " +
+                        "TRACK_END_TIMESTAMP TEXT NOT NULL, " +
+                        "TRACK_TIMESTAMP TEXT NOT NULL, " +
+                        "FK_PED_ID TEXT, " +
+                        "FK_TRACK_ROOM_ID TEXT NOT NULL, " +
+                        "FK_CURR_FLOOR_ID TEXT NOT NULL, " +
+                        "FK_START_NODE_ID TEXT NOT NULL, " +
+                        "FOREIGN KEY (FK_PED_ID) REFERENCES TB_PEDESTRIAN(PED_ID) ON DELETE SET NULL, " +
+                        "FOREIGN KEY (FK_TRACK_ROOM_ID) REFERENCES TB_ROOM(ROOM_ID) ON DELETE CASCADE, " +
+                        "FOREIGN KEY (FK_CURR_FLOOR_ID) REFERENCES TB_FLOOR(FLOOR_ID), " +
+                        "FOREIGN KEY (FK_START_NODE_ID) REFERENCES TB_NODE(NODE_ID)" +
+                        ")"
+        );
+
+        // Preserve existing track records.
+        db.execSQL(
+                "INSERT INTO TB_TRACK_V7 (" +
+                        "TRACK_ID, TRACK_START_TIMESTAMP, TRACK_END_TIMESTAMP, " +
+                        "TRACK_TIMESTAMP, FK_PED_ID, FK_TRACK_ROOM_ID, " +
+                        "FK_CURR_FLOOR_ID, FK_START_NODE_ID" +
+                        ") " +
+                        "SELECT " +
+                        "TRACK_ID, TRACK_START_TIMESTAMP, TRACK_END_TIMESTAMP, " +
+                        "TRACK_TIMESTAMP, FK_PED_ID, FK_TRACK_ROOM_ID, " +
+                        "FK_CURR_FLOOR_ID, FK_START_NODE_ID " +
+                        "FROM TB_TRACK"
+        );
+
+        // Replace the old table.
+        db.execSQL("DROP TABLE TB_TRACK");
+        db.execSQL("ALTER TABLE TB_TRACK_V7 RENAME TO TB_TRACK");
+
+        // Restore indexes.
+        db.execSQL(
+                "CREATE INDEX idx_track_pedestrian ON TB_TRACK(FK_PED_ID)"
+        );
+
+        db.execSQL(
+                "CREATE INDEX idx_track_room ON TB_TRACK(FK_TRACK_ROOM_ID)"
+        );
+
+        db.execSQL(
+                "CREATE INDEX idx_track_floor ON TB_TRACK(FK_CURR_FLOOR_ID)"
+        );
+
         verifyForeignKeys(db);
     }
 

@@ -323,21 +323,6 @@
                     android:layout_marginTop="20dp"
                     android:orientation="vertical">
 
-                    <!-- Log Out -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/logout_button"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:backgroundTint="@color/surface"
-                        android:fontFamily="@font/fredoka"
-                        android:text="Log out"
-                        android:textColor="@color/primary"
-                        android:textStyle="bold"
-                        app:cornerRadius="16dp"
-                        app:strokeColor="@color/outline"
-                        app:strokeWidth="1dp" />
-
                     <!-- Delete Profile -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/delete_profile"

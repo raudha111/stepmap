@@ -215,13 +215,17 @@ public final class NodeAuthoringScreen {
             selectedNode = node;
             pendingCoordinate = null;
 
+            MapCoordinate coordinate = node.getCoordinate();
+
             saveButton.setEnabled(true);
             deleteButton.setEnabled(true);
 
-            coordinatePreview.setText(
-                    "Selected node: " + node.getName()
-                            + " (" + node.getNodeType() + ")"
-            );
+            coordinatePreview.setText(String.format(
+                    Locale.US,
+                    "X = %.2f  Y = %.2f",
+                    coordinate.getXCoord(),
+                    coordinate.getYCoord()
+            ));
 
             nodeNameInput.setText(node.getName());
 

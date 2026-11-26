@@ -168,7 +168,7 @@ public final class RoomRepository {
                 "SELECT r.ROOM_ID, r.ROOM_PIN, r.FK_FLOOR_ID, r.FK_NODE_ID " +
                         "FROM TB_ROOM r JOIN TB_NODE n ON n.NODE_ID = r.FK_NODE_ID " +
                         "WHERE r.FK_FLOOR_ID = ? AND n.FK_FLOOR_ID = r.FK_FLOOR_ID AND n.NODE_TYPE = 'ROOM' " +
-                        "ORDER BY n.NODE_NAME COLLATE NOCASE, r.ROOM_ID",
+                        "ORDER BY CAST(SUBSTR(n.NODE_NAME, 3) AS INTEGER), r.ROOM_ID",
                 new String[]{floorId}
         )) {
             while (cursor.moveToNext()) {
@@ -194,7 +194,7 @@ public final class RoomRepository {
                         "FROM TB_ROOM r JOIN TB_NODE n ON n.NODE_ID = r.FK_NODE_ID " +
                         "WHERE r.FK_FLOOR_ID = ? AND n.FK_FLOOR_ID = r.FK_FLOOR_ID " +
                         "AND n.NODE_TYPE = 'ROOM' AND n.NODE_NAME LIKE ? COLLATE NOCASE " +
-                        "ORDER BY n.NODE_NAME COLLATE NOCASE, r.ROOM_ID",
+                        "ORDER BY CAST(SUBSTR(n.NODE_NAME, 3) AS INTEGER), r.ROOM_ID",
                 new String[]{floorId, "%" + value + "%"}
         )) {
             while (cursor.moveToNext()) {

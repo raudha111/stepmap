@@ -117,24 +117,49 @@
 
             </LinearLayout>
 
-            <!-- Stop button -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/stop_navigation"
-                android:layout_width="112dp"
-                android:layout_height="48dp"
-                android:layout_gravity="end"
+            <!-- Navigation action buttons -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:fontFamily="@font/fredoka"
-                android:minWidth="0dp"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Stop"
-                android:textColor="@color/on_primary"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/primary"
-                app:cornerRadius="15dp"
-                app:strokeWidth="0dp" />
+                android:layout_gravity="end"
+                android:orientation="horizontal">
+
+                <!-- I've Arrived button -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/confirm_arrival_button"
+                    android:layout_width="148dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:fontFamily="@font/fredoka"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="I've Arrived"
+                    android:textColor="@color/on_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/secondary"
+                    app:cornerRadius="15dp"
+                    app:strokeWidth="0dp" />
+
+                <!-- Stop button -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/stop_navigation"
+                    android:layout_width="112dp"
+                    android:layout_height="48dp"
+                    android:fontFamily="@font/fredoka"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="16dp"
+                    android:text="Stop"
+                    android:textColor="@color/on_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/primary"
+                    app:cornerRadius="15dp"
+                    app:strokeWidth="0dp" />
+
+            </LinearLayout>
 
         </LinearLayout>
 

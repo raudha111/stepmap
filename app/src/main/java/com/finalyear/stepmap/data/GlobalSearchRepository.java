@@ -176,8 +176,10 @@ public final class GlobalSearchRepository {
                         "WHERE n.NODE_TYPE = 'ROOM' " +
                         "AND n.FK_FLOOR_ID = r.FK_FLOOR_ID " +
                         "AND n.NODE_NAME LIKE ? COLLATE NOCASE " +
-                        "ORDER BY n.NODE_NAME COLLATE NOCASE, " +
-                        "b.BUILD_NAME COLLATE NOCASE, m.MAP_NAME COLLATE NOCASE",
+                        "ORDER BY " +
+                        "m.MAP_NAME COLLATE NOCASE, " +
+                        "b.BUILD_NAME COLLATE NOCASE, " +
+                        "CAST(SUBSTR(n.NODE_NAME, 3) AS INTEGER)",
                 new String[]{pattern}
         )) {
             while (cursor.moveToNext()) {
