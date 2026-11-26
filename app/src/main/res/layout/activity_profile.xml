@@ -257,6 +257,23 @@
                             android:layout_height="1dp"
                             android:background="@color/outline" />
 
+                        <!-- Live PDR Tracking -->
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/live_pdr_switch"
+                            android:layout_width="match_parent"
+                            android:layout_height="58dp"
+                            android:checked="false"
+                            android:fontFamily="@font/fredoka"
+                            android:paddingHorizontal="4dp"
+                            android:text="Live PDR tracking"
+                            android:textColor="@color/text_primary"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/outline" />
+
                         <!-- Admin Mode -->
                         <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/admin_mode_switch"
@@ -304,6 +321,45 @@
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:contentDescription="Open profile details"
+                                android:padding="6dp"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_chevron_right"
+                                android:tint="@color/text_secondary" />
+
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/outline" />
+
+                        <!-- Help -->
+                        <LinearLayout
+                            android:id="@+id/help_row"
+                            android:layout_width="match_parent"
+                            android:layout_height="58dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/fredoka"
+                                android:text="Help"
+                                android:textColor="@color/text_primary"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+
+                            <ImageView
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:contentDescription="Open help"
                                 android:padding="6dp"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_chevron_right"

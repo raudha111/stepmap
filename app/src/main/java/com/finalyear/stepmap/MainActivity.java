@@ -1,5 +1,6 @@
 package com.finalyear.stepmap;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.Manifest;
 import android.content.pm.PackageManager;
@@ -78,7 +79,6 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private HeadingEstimator headingEstimator;
     private TextView sensorDebugText;
     private boolean permissionRequestInFlight;
-    private boolean permissionRequestedThisInstance;
     private int lastProcessedStepCount;
 
     private HomeScreen homeScreen;
@@ -288,6 +288,25 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 installSensorDebugStrip();
                 profileDetailsScreen.bindProfileDetails();
                 break;
+            case HELP:
+                setContentView(R.layout.activity_help);
+                installSensorDebugStrip();
+
+                findViewById(R.id.back_button)
+                        .setOnClickListener(v -> navigateBack());
+
+                findViewById(R.id.open_settings_button)
+                        .setOnClickListener(v -> startActivity(
+                                new Intent(
+                                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        android.net.Uri.fromParts(
+                                                "package",
+                                                getPackageName(),
+                                                null
+                                        )
+                                )
+                        ));
+                break;
             case PROFILE_SETUP:
                 setContentView(R.layout.activity_profile_setup);
                 installSensorDebugStrip();
@@ -398,62 +417,131 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
 
     @Override
     protected void onDestroy() {
-        if (rawSensorReader != null) rawSensorReader.stop();
-        if (nativeStepDetector != null) nativeStepDetector.stop();
-        if (headingEstimator != null) headingEstimator.stop();
+        stopLivePdrTracking();
+
         if (databaseHelper != null) databaseHelper.close();
+
         super.onDestroy();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (rawSensorReader != null) rawSensorReader.start();
-        startStepDetectionWhenPermitted();
+
         if (headingEstimator != null) headingEstimator.start();
+
+        if (profileRepository.isLivePdrTrackingEnabled()) {
+            if (hasActivityRecognitionPermission()) {
+                startLivePdrTracking();
+            } else {
+                requestActivityRecognitionPermission();
+            }
+        }
+
         updateSensorDebugDisplay();
     }
+
 
     @Override
     protected void onPause() {
         if (rawSensorReader != null) rawSensorReader.stop();
         if (nativeStepDetector != null) nativeStepDetector.stop();
         if (headingEstimator != null) headingEstimator.stop();
+
         super.onPause();
     }
 
-    private void startStepDetectionWhenPermitted() {
-        if (nativeStepDetector == null) return;
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+    // Stops all live PDR sensor collection.
+    private void stopLivePdrTracking() {
+        if (rawSensorReader != null) rawSensorReader.stop();
+        if (nativeStepDetector != null) nativeStepDetector.stop();
+
+        updateSensorDebugDisplay();
+    }
+
+    // Starts all sensors used by live PDR tracking.
+    private void startLivePdrTracking() {
+        if (!hasActivityRecognitionPermission()) return;
+
+        if (rawSensorReader != null) rawSensorReader.start();
+        if (nativeStepDetector != null) nativeStepDetector.start();
+
+        updateSensorDebugDisplay();
+    }
+
+    private boolean hasActivityRecognitionPermission() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
                 || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)
-                == PackageManager.PERMISSION_GRANTED) {
-            nativeStepDetector.start();
-            updateSensorDebugDisplay();
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void requestActivityRecognitionPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                || hasActivityRecognitionPermission()
+                || permissionRequestInFlight) {
             return;
         }
-        if (!permissionRequestedThisInstance && !permissionRequestInFlight) {
-            permissionRequestedThisInstance = true;
-            permissionRequestInFlight = true;
-            requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION},
-                    REQUEST_ACTIVITY_RECOGNITION);
-        }
+
+        permissionRequestInFlight = true;
+
+        requestPermissions(
+                new String[]{Manifest.permission.ACTIVITY_RECOGNITION},
+                REQUEST_ACTIVITY_RECOGNITION
+        );
     }
 
     private static final int REQUEST_ACTIVITY_RECOGNITION = 8102;
 
     @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions,
-                                           int[] grantResults) {
+    public void onRequestPermissionsResult(
+            int requestCode,
+            String[] permissions,
+            int[] grantResults
+    ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
         if (requestCode != REQUEST_ACTIVITY_RECOGNITION) return;
+
         permissionRequestInFlight = false;
-        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            if (nativeStepDetector != null) nativeStepDetector.start();
-            updateSensorDebugDisplay();
+
+        boolean granted = grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+
+        profileRepository.setLivePdrTrackingEnabled(granted);
+
+        if (granted) {
+            startLivePdrTracking();
         } else {
-            android.util.Log.w("StepMapSensors",
-                    "Activity recognition permission denied; step detection disabled");
-            updateSensorDebugDisplay();
+            stopLivePdrTracking();
+
+            android.util.Log.w(
+                    "StepMapSensors",
+                    "Activity recognition permission denied; tracking disabled"
+            );
+        }
+
+        if (screenNavigator.getCurrentScreen() == Screen.PROFILE
+                && profileScreen != null) {
+            profileScreen.bind();
+        }
+
+        updateSensorDebugDisplay();
+    }
+
+    // Called by the Profile screen when its tracking switch changes.
+    @Override
+    public void setLivePdrTrackingEnabled(boolean enabled) {
+        if (!enabled) {
+            profileRepository.setLivePdrTrackingEnabled(false);
+            stopLivePdrTracking();
+            return;
+        }
+
+        if (hasActivityRecognitionPermission()) {
+            profileRepository.setLivePdrTrackingEnabled(true);
+            startLivePdrTracking();
+        } else {
+            requestActivityRecognitionPermission();
         }
     }
 

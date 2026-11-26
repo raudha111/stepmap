@@ -2,8 +2,6 @@ package com.finalyear.stepmap.screens;
 
 import android.app.Activity;
 import android.widget.TextView;
-import android.view.MotionEvent;
-
 import androidx.appcompat.app.AppCompatDelegate;
 
 import android.os.SystemClock;
@@ -17,7 +15,6 @@ import com.finalyear.stepmap.state.AppState;
 import com.finalyear.stepmap.animation.PressScaleAnimation;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
-
 /** Loads and displays the local profile and its settings. */
 public final class ProfileScreen {
 
@@ -25,6 +22,7 @@ public final class ProfileScreen {
     // FIELDS
     // =====================================
 
+    private static final int REQUEST_ACTIVITY_RECOGNITION = 8102;
     private final Activity activity;
     private final ProfileRepository profileRepository;
     private final AppState appState;
@@ -118,6 +116,25 @@ public final class ProfileScreen {
                             : AppCompatDelegate.MODE_NIGHT_NO
             );
         });
+
+        // Live PDR Tracking
+        MaterialSwitch livePdrSwitch =
+                activity.findViewById(R.id.live_pdr_switch);
+
+        livePdrSwitch.setOnCheckedChangeListener(null);
+        livePdrSwitch.setChecked(
+                profileRepository.isLivePdrTrackingEnabled()
+        );
+
+        livePdrSwitch.setOnCheckedChangeListener((button, enabled) -> {
+            host.setLivePdrTrackingEnabled(enabled);
+        });
+
+        activity.findViewById(R.id.help_row)
+                .setOnClickListener(v ->
+                        host.showScreen(Screen.HELP, true)
+                );
+
         setupAdminModeSwitch(profile.getPedId());
     }
 
@@ -242,4 +259,5 @@ public final class ProfileScreen {
             setupAdminModeSwitch(profile.getPedId());
         }
     }
+
 }

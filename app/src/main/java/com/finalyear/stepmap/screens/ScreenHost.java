@@ -10,4 +10,7 @@ public interface ScreenHost {
 
     // Requests return to the previous screen.
     void navigateBack();
+
+    // Requests a change to live PDR tracking.
+    void setLivePdrTrackingEnabled(boolean enabled);
 }

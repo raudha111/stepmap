@@ -512,7 +512,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         floor.put("FLOOR_ID", "floor001");
         floor.put("FLOOR_NUMBER", 2);
-        floor.put("FLOOR_MAP_IMAGE", "floor_plan_redraw");
+        floor.put("FLOOR_MAP_IMAGE", "floor_plan_redraw_ii");
         floor.putNull("FLOOR_PIN");
 
         floor.put("FLOOR_MAP_WIDTH_PX", 6069);

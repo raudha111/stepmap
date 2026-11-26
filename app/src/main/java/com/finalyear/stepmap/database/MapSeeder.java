@@ -136,8 +136,8 @@ public class MapSeeder {
     private static void insertRooms(SQLiteDatabase db) {
 
         String[] rooms = {
-                "(room001',NULL,'floor001','NODE_054')",
-                "(room002',NULL,'floor001','NODE_053')",
+                "('room001',NULL,'floor001','NODE_054')",
+                "('room002',NULL,'floor001','NODE_053')",
                 "('room003',NULL,'floor001','NODE_052')",
                 "('room004',NULL,'floor001','NODE_055')",
                 "('room005',NULL,'floor001','NODE_056')",

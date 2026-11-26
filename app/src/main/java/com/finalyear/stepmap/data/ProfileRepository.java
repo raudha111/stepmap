@@ -276,6 +276,17 @@ public final class ProfileRepository {
         preferences.edit().putBoolean("dark_mode", enabled).apply();
     }
 
+    // Returns whether live PDR tracking is enabled.
+    public boolean isLivePdrTrackingEnabled() {
+        return preferences.getBoolean("live_pdr_tracking", false);
+    }
+    // Saves the live PDR tracking preference.
+    public void setLivePdrTrackingEnabled(boolean enabled) {
+        preferences.edit()
+                .putBoolean("live_pdr_tracking", enabled)
+                .apply();
+    }
+
     // =====================================
     // PRIVATE HELPERS
     // =====================================

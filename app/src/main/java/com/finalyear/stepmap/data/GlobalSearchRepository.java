@@ -79,7 +79,10 @@ public final class GlobalSearchRepository {
 
         addMatchingBuildings(value, results);
         addMatchingRooms(value, results);
-        return results;
+
+        return results.size() > 8
+                ? new ArrayList<>(results.subList(0, 8))
+                : results;
     }
 
     // Resolves a selected result to the existing models required by its destination screen.
