@@ -171,6 +171,8 @@ The application does not request location, internet or storage/media permissions
 
 A demonstration APK will be made available through GitHub Releases.
 
+[Download StepMap APK](https://github.com/raudha111/stepmap/releases/latest)
+
 The demonstration build comes with preconfigured navigation data to allow users to explore the application's navigation functionality immediately after installation.
 
 The APK includes:
