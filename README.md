@@ -32,6 +32,7 @@ Application screenshots will be added here.
 | Profile and Settings | Node and Path Authoring |
 |---|---|
 | ![Profile](screenshots/profile.jpeg) | ![Node Authoring](screenshots/node_authoring.jpeg) |
+| ![Path Authoring](screenshots/path_authoring.jpeg) |
 
 ---
 
