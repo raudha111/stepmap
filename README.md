@@ -146,7 +146,7 @@ The application consists of several main functional components:
 ### Clone the Repository
 
 ```bash
-git clone https://github.com/raudha111/stepmap
+git clone https://github.com/raudha111/stepmap.git
 ```
 
 ### Run the Application
