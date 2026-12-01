@@ -39,7 +39,7 @@ import java.util.Set;
 public final class NavigationScreen {
 
     private static final String TAG = "PDRMovement";
-    private static final double CORRECTION_RADIUS_METRES = 6.0;
+    private static final double CORRECTION_RADIUS_METRES = 2.0;
     private static final double AMBIGUOUS_ANCHOR_MARGIN_METRES = 0.25;
     private static final double MAX_ROUTE_CROSS_TRACK_DISTANCE_METRES = 2.0;
     private static final double ROUTE_SEGMENT_SWITCH_MARGIN_METRES = 0.25;
