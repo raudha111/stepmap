@@ -126,14 +126,17 @@ A repository-based data access structure is used to organise database operations
 
 ## System Architecture Overview
 
-The application consists of several main functional components:
+The overall system architecture of the application is illustrated below.
+
+![StepMap System Architecture](screenshots/software_architecture.png)
+
+The application consists of five main functional components:
 
 1. **User Interface:** Handles building selection, floor plan display, destination search, navigation and profile settings.
 2. **Sensor Processing:** Processes sensor information for step detection and heading estimation.
 3. **PDR Positioning:** Estimates pedestrian movement and updates the user's position.
 4. **Navigation Engine:** Handles map matching and shortest-path calculation using Dijkstra's algorithm.
 5. **Database Management:** Stores and retrieves indoor map data, navigation information and user profile data.
-
 ## Installation and Setup
 
 ### Requirements
