@@ -224,7 +224,6 @@ public final class NodeRepository {
             values.put("NODE_X", updatedNode.getCoordinate().getXCoord());
             values.put("NODE_Y", updatedNode.getCoordinate().getYCoord());
 
-            // Temporary update node
             Log.d("NODE_UPDATE", "Updating node:"
                     + " id=" + updatedNode.getNodeId()
                     + ", floorId=" + floorId
@@ -240,7 +239,6 @@ public final class NodeRepository {
                     new String[]{updatedNode.getNodeId(), floorId}
             );
 
-            // Temporary log
             Log.d("NODE_UPDATE", "Rows updated: " + rows);
 
             if (rows == 1) {
