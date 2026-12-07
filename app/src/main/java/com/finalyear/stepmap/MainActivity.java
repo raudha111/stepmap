@@ -20,7 +20,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import android.graphics.drawable.GradientDrawable;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.view.animation.DecelerateInterpolator;
@@ -36,6 +35,7 @@ import com.finalyear.stepmap.data.RoomRepository;
 import com.finalyear.stepmap.data.WalkPathRepository;
 import com.finalyear.stepmap.database.DatabaseHelper;
 import com.finalyear.stepmap.dialogs.DialogManager;
+import com.finalyear.stepmap.model.MapCoordinate;
 import com.finalyear.stepmap.navigation.Screen;
 import com.finalyear.stepmap.navigation.ScreenNavigator;
 import com.finalyear.stepmap.screens.BuildingScreen;
@@ -78,6 +78,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
     private NativeStepDetector nativeStepDetector;
     private HeadingEstimator headingEstimator;
     private TextView sensorDebugText;
+    private TextView rawPdrDebugText; // EVALUATION METRIC
     private boolean permissionRequestInFlight;
     private int lastProcessedStepCount;
 
@@ -341,6 +342,24 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
         sensorDebugText = debugText;
         updateSensorDebugDisplay();
+
+        // =====================================
+        // RAW PDR DEBUG STRIP
+        // =====================================
+
+        TextView rawPdrText = new TextView(this);
+        rawPdrText.setGravity(Gravity.CENTER_VERTICAL);
+        rawPdrText.setSingleLine(true);
+        rawPdrText.setTextColor(Color.WHITE);
+        rawPdrText.setTextSize(13);
+        rawPdrText.setTypeface(Typeface.MONOSPACE);
+        rawPdrText.setPadding(horizontalPadding, 0, horizontalPadding, 0);
+        rawPdrText.setBackgroundColor(Color.rgb(38, 43, 49));
+
+        screenWithDebug.addView(rawPdrText, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
+
+        rawPdrDebugText = rawPdrText;
     }
 
     private void updateSensorDebugDisplay() {
@@ -361,8 +380,38 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 ? "--"
                 : String.format(Locale.US, "%s (%.1f°)",
                         headingEstimator.getLatestCardinalDirection(), headingDegrees);
+        // =====================================
+// SENSOR DEBUG DISPLAY
+// =====================================
+
         String value = "STEP: " + steps + " | HEADING: " + heading;
-        if (!value.contentEquals(target.getText())) target.setText(value);
+
+        if (!value.contentEquals(target.getText())) {
+            target.setText(value);
+        }
+
+        // =====================================
+        // RAW PDR COORDINATE DISPLAY
+        // =====================================
+
+        if (rawPdrDebugText != null) {
+            MapCoordinate rawPosition = navigationScreen == null
+                    ? null
+                    : navigationScreen.getRawPdrPosition();
+
+            String rawValue = rawPosition == null
+                    ? "RAW PDR: X -- | Y --"
+                    : String.format(
+                    Locale.US,
+                    "RAW PDR: X %.2f | Y %.2f",
+                    rawPosition.getXCoord(),
+                    rawPosition.getYCoord()
+            );
+
+            if (!rawValue.contentEquals(rawPdrDebugText.getText())) {
+                rawPdrDebugText.setText(rawValue);
+            }
+        }
     }
 
     private void updateNavigationMarkerHeading(float headingDegrees) {

@@ -22,7 +22,6 @@ import com.finalyear.stepmap.pdr.PDRMovement;
 import com.finalyear.stepmap.state.AppState;
 import com.finalyear.stepmap.data.TrackRepository;
 import com.finalyear.stepmap.model.Track;
-import java.util.UUID;
 import android.view.View;
 
 import java.text.SimpleDateFormat;
@@ -83,6 +82,8 @@ public final class NavigationScreen {
     private String trackFloorId;
     private String trackStartNodeId;
     private boolean trackSaveAttempted;
+
+    private MapCoordinate rawPdrPosition;
 
     // =====================================
     // CONSTRUCTOR
@@ -152,6 +153,25 @@ public final class NavigationScreen {
                 pixelsPerStep,
                 headingDegrees
         );
+
+        // EVALUATION METRIC
+        // Accumulate raw PDR coordinates independently of map-matching corrections.
+        if (rawPdrPosition == null) {
+            Log.e(TAG, "Step ignored because raw PDR position is unavailable");
+            return;
+        }
+
+        double rawNextX = rawPdrPosition.getXCoord() + displacement.getXCoord();
+        double rawNextY = rawPdrPosition.getYCoord() + displacement.getYCoord();
+
+        if (!isFinite(rawNextX) || !isFinite(rawNextY)) {
+            Log.e(TAG, "Step ignored because raw PDR coordinates are invalid");
+            return;
+        }
+
+        rawPdrPosition = new MapCoordinate(rawNextX, rawNextY);
+        // STOP
+
         double nextX = currentPosition.getCoordinate().getXCoord() + displacement.getXCoord();
         double nextY = currentPosition.getCoordinate().getYCoord() + displacement.getYCoord();
         if (!isFinite(nextX) || !isFinite(nextY)) {
@@ -237,8 +257,18 @@ public final class NavigationScreen {
             return;
         }
 
+        // EVALUATION METRIC
+        rawPdrPosition = new MapCoordinate(
+                selectedPosition.getCoordinate().getXCoord(),
+                selectedPosition.getCoordinate().getYCoord()
+        );
+
         movementReady = false;
         movementPosition = null;
+
+        // EVALUATION METRIC
+        rawPdrPosition = null;
+
         correctionAnchors = Collections.emptyList();
         activeRouteNodes = Collections.emptyList();
         suppressedAnchorIds.clear();
@@ -288,6 +318,13 @@ public final class NavigationScreen {
 
         movementPosition = selectedPosition;
         movementFloorId = floorId;
+
+        // EVALUATION METRIC
+        rawPdrPosition = new MapCoordinate(
+                selectedPosition.getCoordinate().getXCoord(),
+                selectedPosition.getCoordinate().getYCoord()
+        );
+
         movementReady = true;
         Log.i(TAG, "Movement initialized for floor " + floorId
                 + " with pixelsPerStep=" + pixelsPerStep);
@@ -324,6 +361,9 @@ public final class NavigationScreen {
         movementReady = false;
         movementPosition = null;
         movementFloorId = null;
+
+        // EVALUATION METRIC
+        rawPdrPosition = null;
 
         host.navigateBack();
     }
@@ -940,5 +980,18 @@ public final class NavigationScreen {
             confirmButton.setEnabled(false);
             confirmButton.setAlpha(0.5f);
         }
+    }
+
+    // EVALUATION METRIC
+    // Returns a copy of the current uncorrected PDR coordinates.
+    public MapCoordinate getRawPdrPosition() {
+        if (rawPdrPosition == null) {
+            return null;
+        }
+
+        return new MapCoordinate(
+                rawPdrPosition.getXCoord(),
+                rawPdrPosition.getYCoord()
+        );
     }
 }
