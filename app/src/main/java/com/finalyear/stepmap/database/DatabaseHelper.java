@@ -15,7 +15,7 @@ import java.util.Set;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "stepmap.db";
-    private static final int DATABASE_VERSION = 8;
+    private static final int DATABASE_VERSION = 10;
 
     public DatabaseHelper(Context context) {
         this(context, DATABASE_NAME);
@@ -180,7 +180,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         "FOREIGN KEY (FK_PED_ID) REFERENCES TB_PEDESTRIAN(PED_ID) ON DELETE SET NULL, " +
                         "FOREIGN KEY (FK_TRACK_ROOM_ID) REFERENCES TB_ROOM(ROOM_ID) ON DELETE CASCADE, " +
                         "FOREIGN KEY (FK_CURR_FLOOR_ID) REFERENCES TB_FLOOR(FLOOR_ID), " +
-                        "FOREIGN KEY (FK_START_NODE_ID) REFERENCES TB_NODE(NODE_ID)" +
+                        "FOREIGN KEY (FK_START_NODE_ID) REFERENCES TB_NODE(NODE_ID) ON DELETE CASCADE" +
                         ")"
         );
 
@@ -580,6 +580,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     new String[]{"floor001"}
             );
         }
+
+        if (oldVersion < 9) {
+            migrateTrackDeletionRules(db);
+        }
+
+        if (oldVersion < 10) {
+            migrateTrackDeletionRules(db);
+        }
     }
 
     private void migrateRoomNodeRelationship(SQLiteDatabase db) {
@@ -731,7 +739,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         "FOREIGN KEY (FK_PED_ID) REFERENCES TB_PEDESTRIAN(PED_ID) ON DELETE SET NULL, " +
                         "FOREIGN KEY (FK_TRACK_ROOM_ID) REFERENCES TB_ROOM(ROOM_ID) ON DELETE CASCADE, " +
                         "FOREIGN KEY (FK_CURR_FLOOR_ID) REFERENCES TB_FLOOR(FLOOR_ID), " +
-                        "FOREIGN KEY (FK_START_NODE_ID) REFERENCES TB_NODE(NODE_ID)" +
+                        "FOREIGN KEY (FK_START_NODE_ID) REFERENCES TB_NODE(NODE_ID) ON DELETE CASCADE" +
                         ")"
         );
 

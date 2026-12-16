@@ -6,6 +6,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.view.View;
 import android.widget.TextView;
+import android.util.Log;
 
 import com.finalyear.stepmap.FloorPlanView;
 import com.finalyear.stepmap.R;
@@ -31,6 +32,7 @@ import java.util.List;
 
 public class WalkPathAuthoringScreen {
 
+    private static final String TAG = "StepMapRemove";
     private final Activity activity;
     private final AppState state;
     private final NodeRepository nodeRepository;
@@ -601,6 +603,7 @@ public class WalkPathAuthoringScreen {
         return false;
     }
 
+
     private void confirmRemoveConnection() {
 
         if (!requireAdminSession()) {
@@ -633,28 +636,47 @@ public class WalkPathAuthoringScreen {
                         return;
                     }
 
-                    boolean removed = walkPathRepository.removeConnection(
-                            currentFloorKey,
-                            first.getNodeId(),
-                            second.getNodeId()
-                    );
+                    try {
+                        Log.d("StepMapRemove", "1. Starting connection removal");
 
-                    if (removed) {
+                        boolean removed = walkPathRepository.removeConnection(
+                                currentFloorKey,
+                                first.getNodeId(),
+                                second.getNodeId()
+                        );
 
-                        selectedConnectionNodes.clear();
+                        Log.d("StepMapRemove", "2. Repository result: " + removed);
 
-                        cleanupOrphanedGeneratedNodes();
+                        if (removed) {
+                            selectedConnectionNodes.clear();
 
-                        refreshPath();
-                        updateSavedPathCount();
-                        updateRemoveButtonState();
-                        updateConnectionEditButton();
+                            Log.d("StepMapRemove", "3. Reloading generated nodes");
+                            cleanupOrphanedGeneratedNodes();
 
-                    } else {
+                            Log.d("StepMapRemove", "4. Refreshing path");
+                            refreshPath();
+
+                            Log.d("StepMapRemove", "5. Updating saved path count");
+                            updateSavedPathCount();
+
+                            updateRemoveButtonState();
+                            updateConnectionEditButton();
+
+                            Log.d("StepMapRemove", "6. Removal completed");
+
+                        } else {
+                            dialogs.showError(
+                                    "Connection not found",
+                                    "The selected connection could not be found in the saved paths."
+                            );
+                        }
+
+                    } catch (Exception error) {
+                        Log.e("StepMapRemove", "Connection removal failed", error);
 
                         dialogs.showError(
-                                "Connection not found",
-                                "The selected connection could not be found in the saved paths."
+                                "Connection removal failed",
+                                error.getClass().getSimpleName() + ": " + error.getMessage()
                         );
                     }
                 }

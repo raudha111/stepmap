@@ -266,6 +266,11 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 walkPathAuthoringScreen.bind();
                 break;
             case NAVIGATION:
+                lastProcessedStepCount = 0;
+                if (nativeStepDetector != null) {
+                    nativeStepDetector.resetStepCount();
+                }
+
                 setContentView(R.layout.activity_navigation);
                 installSensorDebugStrip();
                 applySelectedFloorMetadata(R.id.navigation_map);
@@ -349,7 +354,8 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
 
         TextView rawPdrText = new TextView(this);
         rawPdrText.setGravity(Gravity.CENTER_VERTICAL);
-        rawPdrText.setSingleLine(true);
+        rawPdrText.setSingleLine(false);
+        rawPdrText.setMaxLines(2);
         rawPdrText.setTextColor(Color.WHITE);
         rawPdrText.setTextSize(13);
         rawPdrText.setTypeface(Typeface.MONOSPACE);
@@ -357,7 +363,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         rawPdrText.setBackgroundColor(Color.rgb(38, 43, 49));
 
         screenWithDebug.addView(rawPdrText, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(60)));
 
         rawPdrDebugText = rawPdrText;
     }
@@ -381,8 +387,8 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 : String.format(Locale.US, "%s (%.1f°)",
                         headingEstimator.getLatestCardinalDirection(), headingDegrees);
         // =====================================
-// SENSOR DEBUG DISPLAY
-// =====================================
+        // SENSOR DEBUG DISPLAY
+        // =====================================
 
         String value = "STEP: " + steps + " | HEADING: " + heading;
 
@@ -399,6 +405,9 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                     ? null
                     : navigationScreen.getRawPdrPosition();
 
+            MapCoordinate correctedPosition = navigationScreen == null
+                    ? null : navigationScreen.getCorrectedPdrPosition();
+
             String rawValue = rawPosition == null
                     ? "RAW PDR: X -- | Y --"
                     : String.format(
@@ -408,10 +417,22 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                     rawPosition.getYCoord()
             );
 
-            if (!rawValue.contentEquals(rawPdrDebugText.getText())) {
-                rawPdrDebugText.setText(rawValue);
+            if (rawPosition != null && correctedPosition != null) {
+                rawPdrDebugText.setText(String.format(
+                        Locale.US,
+                        "RAW PDR: X %.2f | Y %.2f\nCORRECTED PDR: X %.2f | Y %.2f",
+                        rawPosition.getXCoord(),
+                        rawPosition.getYCoord(),
+                        correctedPosition.getXCoord(),
+                        correctedPosition.getYCoord()
+                ));
+            } else {
+                rawPdrDebugText.setText(
+                        "RAW PDR: X -- | Y --\nCORRECTED PDR: X -- | Y --"
+                );
             }
         }
+
     }
 
     private void updateNavigationMarkerHeading(float headingDegrees) {

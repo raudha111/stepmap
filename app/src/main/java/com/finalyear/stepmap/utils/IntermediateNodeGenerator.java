@@ -12,7 +12,7 @@ public class IntermediateNodeGenerator {
     // CLASS CONSTANTS
     // =====================================
 
-    private static final double NODE_SPACING_METRES = 5.0;
+    private static final double NODE_SPACING_METRES = 2.0;
 
     // =====================================
     // FIELDS

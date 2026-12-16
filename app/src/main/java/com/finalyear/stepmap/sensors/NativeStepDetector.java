@@ -56,6 +56,19 @@ public final class NativeStepDetector implements SensorEventListener {
         stepCountChangedListener = listener;
     }
 
+    /**
+     * Resets the step count when a new navigation session starts.
+     */
+    public void resetStepCount() {
+        stepCount = 0;
+
+        Log.i(TAG, "step count reset");
+
+        if (stepCountChangedListener != null) {
+            stepCountChangedListener.onStepCountChanged(stepCount);
+        }
+    }
+
     @Override
     public void onSensorChanged(SensorEvent event) {
         if (event.sensor.getType() != Sensor.TYPE_STEP_DETECTOR) return;
