@@ -20,9 +20,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Main floor plan view; coordinates lifecycle, public API, and its map helpers.
- */
+// Main floor plan view; coordinates lifecycle, public API, and its map helpers.
 public class FloorPlanView extends View {
 
     private static final String TAG = "FloorPlanView";
@@ -114,13 +112,13 @@ public class FloorPlanView extends View {
         invalidate();
     }
 
-    /** Uses a heading-aware marker in place of the default user-position dot. */
+    // Uses a heading-aware marker in place of the default user-position dot.
     public void setDirectionalUserPositionMarkerEnabled(boolean enabled) {
         directionalUserPositionMarkerEnabled = enabled;
         invalidate();
     }
 
-    /** Sets the heading for the directional user-position marker, or NaN to hide it. */
+    // Sets the heading for the directional user-position marker, or NaN to hide it.
     public void setUserPositionHeadingDegrees(float headingDegrees) {
         userPositionHeadingDegrees = headingDegrees;
         invalidate();
@@ -159,16 +157,14 @@ public class FloorPlanView extends View {
         invalidate();
     }
 
-    /** Sets the ordered route overlay separately from authoring paths and map markers. */
+    // Sets the ordered route overlay separately from authoring paths and map markers.
     public void setCalculatedRoute(List<Node> routeNodes) {
         calculatedRoute.clear();
         if (routeNodes != null) calculatedRoute.addAll(routeNodes);
         invalidate();
     }
 
-    /**
-     * Highlights the supplied nodes with the shared selected-node ring style.
-     */
+    // Highlights the supplied nodes with the shared selected-node ring style.
     public void setHighlightedNodeIds(List<String> nodeIds) {
         highlightedNodeIds.clear();
 
@@ -183,9 +179,7 @@ public class FloorPlanView extends View {
         invalidate();
     }
 
-    /**
-     * Highlights a search result independently from authoring selection.
-     */
+    // Highlights a search result independently from authoring selection.
     public void setSearchResultNodeId(String nodeId) {
         searchResultNodeId = nodeId;
         invalidate();
@@ -195,9 +189,7 @@ public class FloorPlanView extends View {
         setSearchResultNodeId(null);
     }
 
-    /**
-     * Centers the existing node in the current map viewport when possible.
-     */
+    // Centers the existing node in the current map viewport when possible.
     public void focusOnNode(Node node) {
         if (node == null || node.getCoordinate() == null) {
             return;

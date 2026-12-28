@@ -128,7 +128,7 @@ public final class HomeScreen {
         dialog.setOnShowListener(d -> {
             dialog.getWindow().setBackgroundDrawableResource(R.drawable.bg_white_rounded);
             TextView title = dialog.findViewById(
-                    com.google.android.material.R.id.alertTitle
+                    androidx.appcompat.R.id.alertTitle
             );
             if (title != null) {
                 title.setTypeface(

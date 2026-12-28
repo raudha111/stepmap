@@ -42,7 +42,6 @@ public final class NavigationScreen {
     private static final double AMBIGUOUS_ANCHOR_MARGIN_METRES = 0.25;
     private static final double MAX_ROUTE_CROSS_TRACK_DISTANCE_METRES = 2.0;
     private static final double ROUTE_SEGMENT_SWITCH_MARGIN_METRES = 0.25;
-    private static final double PROJECTION_ROUTE_SEPARATION_METRES = 2.0;
     private static final double ARRIVAL_THRESHOLD_METRES = 2.5;
 
     // =====================================

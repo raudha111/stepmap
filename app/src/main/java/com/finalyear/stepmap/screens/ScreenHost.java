@@ -2,7 +2,7 @@ package com.finalyear.stepmap.screens;
 
 import com.finalyear.stepmap.navigation.Screen;
 
-/** Navigation callbacks shared by the screen controllers and MainActivity. */
+// Navigation callbacks shared by the screen controllers and MainActivity.
 public interface ScreenHost {
 
     // Requests display of the selected screen.

@@ -10,7 +10,7 @@ import android.view.View;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
-/** Empty map canvas that labels missing floor-plan data instead of drawing a fabricated map. */
+// Empty map canvas that labels missing floor-plan data instead of drawing a fabricated map.
 public class MapPreviewView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private String message = "Floor plan unavailable";

@@ -336,6 +336,7 @@ public class WalkPathAuthoringScreen {
 
         return generatedNodes;
     }
+
     private String generateAutoPreviewId() {
         return "__AUTO_PREVIEW_" + nextPreviewAutoId++ + "__";
     }
@@ -602,7 +603,6 @@ public class WalkPathAuthoringScreen {
 
         return false;
     }
-
 
     private void confirmRemoveConnection() {
 

@@ -58,7 +58,7 @@ import com.finalyear.stepmap.sensors.NativeStepDetector;
 import com.finalyear.stepmap.sensors.HeadingEstimator;
 import java.util.Locale;
 
-/** Owns the Activity lifecycle and dispatches layouts to their screen controllers. */
+// Activity lifecycle and dispatches layouts to their screen controllers.
 public class MainActivity extends AppCompatActivity implements ScreenHost {
     private final AppState appState = new AppState();
     private final ScreenNavigator screenNavigator = new ScreenNavigator();
@@ -507,7 +507,6 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
 
         updateSensorDebugDisplay();
     }
-
 
     @Override
     protected void onPause() {

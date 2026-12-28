@@ -7,7 +7,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.util.Log;
 
-/** Counts step events reported by Android's native step detector sensor. */
+// Counts step events reported by Android's native step detector sensor.
 public final class NativeStepDetector implements SensorEventListener {
     private static final String TAG = "StepMapSteps";
 
@@ -32,14 +32,14 @@ public final class NativeStepDetector implements SensorEventListener {
         }
     }
 
-    /** Registers the detector once; each event contributes one detected step. */
+    // Registers the detector once; each event contributes one detected step.
     public void start() {
         if (registered || sensorManager == null || stepSensor == null) return;
         registered = sensorManager.registerListener(this, stepSensor, SensorManager.SENSOR_DELAY_NORMAL);
         if (!registered) Log.e(TAG, "step detector listener registration failed");
     }
 
-    /** Unregisters safely and retains the running count while this instance lives. */
+    // Unregisters safely and retains the running count while this instance lives.
     public void stop() {
         if (!registered || sensorManager == null) return;
         sensorManager.unregisterListener(this, stepSensor);
@@ -56,9 +56,7 @@ public final class NativeStepDetector implements SensorEventListener {
         stepCountChangedListener = listener;
     }
 
-    /**
-     * Resets the step count when a new navigation session starts.
-     */
+    // Resets the step count when a new navigation session starts.
     public void resetStepCount() {
         stepCount = 0;
 

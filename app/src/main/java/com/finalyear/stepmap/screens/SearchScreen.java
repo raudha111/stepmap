@@ -35,9 +35,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Coordinates floor search, visual position selection, and navigation handoff.
- */
+// Coordinates floor search, visual position selection, and navigation handoff.
 public final class SearchScreen {
 
     // =====================================
@@ -83,9 +81,7 @@ public final class SearchScreen {
     // PUBLIC METHODS
     // =====================================
 
-    /**
-     * Initializes the Search screen and connects its components.
-     */
+    // Initializes the Search screen and connects its components.
     public void bind() {
         bindNavigation();
         setupNodeAuthoringButton();
@@ -105,9 +101,7 @@ public final class SearchScreen {
     // SCREEN SETUP
     // =====================================
 
-    /**
-     * Enable node authoring if Admin mode is active
-     */
+    // Enable node authoring if Admin mode is active
     private void setupNodeAuthoringButton() {
         View nodeAuthoringContainer =
                 activity.findViewById(R.id.node_authoring_container);
@@ -143,17 +137,13 @@ public final class SearchScreen {
         });
     }
 
-    /**
-     * Connects the screen navigation buttons.
-     */
+    // Connects the screen navigation buttons.
     private void bindNavigation() {
         activity.findViewById(R.id.back_button)
                 .setOnClickListener(v -> host.navigateBack());
     }
 
-    /**
-     * Displays the selected building and floor information.
-     */
+    // Displays the selected building and floor information.
     private void bindFloorContext(Building building, String floor) {
         TextView floorContext =
                 activity.findViewById(R.id.floor_context);
@@ -187,9 +177,7 @@ public final class SearchScreen {
         return profile == null ? null : profile.getPedId();
     }
 
-    /**
-     * Initializes the floor plan and loads its saved data.
-     */
+    // Initializes the floor plan and loads its saved data.
     private void setupFloorPlan(Building building, String floor) {
         floorPlanView = activity.findViewById(R.id.floorPlanView);
 
@@ -198,9 +186,7 @@ public final class SearchScreen {
         loadFloorData(building, floor);
     }
 
-    /**
-     * Restores the user's visual position and configures position placement.
-     */
+    // Restores the user's visual position and configures position placement.
     private void setupUserPosition(String currentFloorKey) {
         TextView startNodeState =
                 activity.findViewById(R.id.start_node_state);
@@ -241,9 +227,7 @@ public final class SearchScreen {
         });
     }
 
-    /**
-     * Restores the destination and configures the search input.
-     */
+    // Restores the destination and configures the search input.
     private void setupDestinationSearch(String currentFloorKey) {
         TextInputEditText destination =
                 activity.findViewById(R.id.destination_input);
@@ -285,9 +269,7 @@ public final class SearchScreen {
         });
     }
 
-    /**
-     * Connects the navigation preview button.
-     */
+    // Connects the navigation preview button.
     private void bindNavigationPreview(String currentFloorKey) {
         MaterialButton preview =
                 activity.findViewById(R.id.navigation_preview_button);
@@ -300,9 +282,7 @@ public final class SearchScreen {
     // DESTINATION
     // =====================================
 
-    /**
-     * Restores a previously selected destination when it belongs to this floor.
-     */
+    // Restores a previously selected destination when it belongs to this floor.
     private void restoreDestination(
             TextInputEditText destination,
             String currentFloorKey
@@ -347,9 +327,7 @@ public final class SearchScreen {
         }
     }
 
-    /**
-     * Searches rooms on the selected floor and displays matching destinations.
-     */
+    // Searches rooms on the selected floor and displays matching destinations.
     private void searchDestination(
             TextInputEditText destination,
             String currentFloorKey
@@ -396,9 +374,7 @@ public final class SearchScreen {
         showRoomSelectionDialog(matchingRooms, destination);
     }
 
-    /**
-     * Displays matching rooms and handles destination selection.
-     */
+    // Displays matching rooms and handles destination selection.
     private void showRoomSelectionDialog(
             List<Node> matchingRooms,
             TextInputEditText destination
@@ -465,9 +441,7 @@ public final class SearchScreen {
         dialog.show();
     }
 
-    /**
-     * Clears a destination that no longer belongs to the selected floor.
-     */
+    // Clears a destination that no longer belongs to the selected floor.
     private void clearSelectedDestination() {
         state.clearSelectedDestinationNode();
         state.setSelectedDestination("");
@@ -478,9 +452,7 @@ public final class SearchScreen {
     // NAVIGATION
     // =====================================
 
-    /**
-     * Validates the selected destination and visual starting position.
-     */
+    // Validates the selected destination and visual starting position.
     private void validateNavigation(String currentFloorKey) {
         Node selectedRoom = state.getSelectedDestinationNode();
 
@@ -538,9 +510,7 @@ public final class SearchScreen {
     // FLOOR DATA
     // =====================================
 
-    /**
-     * Loads saved nodes and walking paths for the selected floor.
-     */
+    // Loads saved nodes and walking paths for the selected floor.
     private void loadFloorData(Building building, String floor) {
         if (building == null || floor == null || floor.isEmpty()) {
             floorPlanView.setNodes(null);

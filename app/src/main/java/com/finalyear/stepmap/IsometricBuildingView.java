@@ -10,7 +10,7 @@ import android.view.View;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
-/** Drawable-style stacked isometric floor sections; section count comes from supplied floor metadata. */
+// Drawable-style stacked isometric floor sections; section count comes from supplied floor metadata.
 public class IsometricBuildingView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int floorCount;

@@ -33,9 +33,9 @@ import java.util.Locale;
 // Manages node placement, selection, editing, deletion, and saved node display for floor authoring.
 public final class NodeAuthoringScreen {
 
-// =====================================
-// FIELDS
-// =====================================
+    // =====================================
+    // FIELDS
+    // =====================================
 
     private final Activity activity;
     private final AppState state;
@@ -69,9 +69,9 @@ public final class NodeAuthoringScreen {
             "ENTRANCE"
     };
 
-// =====================================
-// CONSTRUCTOR
-// =====================================
+    // =====================================
+    // CONSTRUCTOR
+    // =====================================
 
     // Stores the dependencies required for node authoring operations.
     public NodeAuthoringScreen(

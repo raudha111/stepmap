@@ -9,7 +9,7 @@ import android.util.Log;
 
 import java.util.Locale;
 
-/** Estimates the phone's forward heading from Android's fused rotation vector. */
+// Estimates the phone's forward heading from Android's fused rotation vector.
 public final class HeadingEstimator implements SensorEventListener {
     private static final String TAG = "StepMapHeading";
     private static final long MIN_LOG_INTERVAL_NS = 250_000_000L;
@@ -47,7 +47,7 @@ public final class HeadingEstimator implements SensorEventListener {
         }
     }
 
-    /** Starts rotation-vector updates once. */
+    // Starts rotation-vector updates once.
     public void start() {
         if (registered || sensorManager == null || rotationVectorSensor == null) return;
         registered = sensorManager.registerListener(
@@ -55,7 +55,7 @@ public final class HeadingEstimator implements SensorEventListener {
         if (!registered) Log.e(TAG, "rotation vector listener registration failed");
     }
 
-    /** Stops rotation-vector updates safely. */
+    // Stops rotation-vector updates safely.
     public void stop() {
         if (!registered || sensorManager == null) return;
         sensorManager.unregisterListener(this, rotationVectorSensor);

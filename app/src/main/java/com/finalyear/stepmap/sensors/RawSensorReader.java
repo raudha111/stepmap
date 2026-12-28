@@ -10,7 +10,7 @@ import android.util.Log;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Logs raw motion sensor samples for on-device acquisition checks. */
+// Logs raw motion sensor samples for on-device acquisition checks.
 public final class RawSensorReader implements SensorEventListener {
     private static final String TAG = "StepMapSensors";
     private static final int SAMPLING_PERIOD_US = 20_000;
@@ -38,7 +38,7 @@ public final class RawSensorReader implements SensorEventListener {
         }
     }
 
-    /** Starts each available sensor once at a requested 50 Hz. */
+    // Starts each available sensor once at a requested 50 Hz.
     public void start() {
         if (registered || sensorManager == null || availableSensors.isEmpty()) return;
         boolean anyRegistered = false;
@@ -53,7 +53,7 @@ public final class RawSensorReader implements SensorEventListener {
         registered = anyRegistered;
     }
 
-    /** Stops all sensor callbacks; safe to call more than once. */
+    // Stops all sensor callbacks; safe to call more than once.
     public void stop() {
         if (!registered || sensorManager == null) return;
         sensorManager.unregisterListener(this);
