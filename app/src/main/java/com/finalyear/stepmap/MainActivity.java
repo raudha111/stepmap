@@ -352,20 +352,20 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         // RAW PDR DEBUG STRIP
         // =====================================
 
-        TextView rawPdrText = new TextView(this);
-        rawPdrText.setGravity(Gravity.CENTER_VERTICAL);
-        rawPdrText.setSingleLine(false);
-        rawPdrText.setMaxLines(2);
-        rawPdrText.setTextColor(Color.WHITE);
-        rawPdrText.setTextSize(13);
-        rawPdrText.setTypeface(Typeface.MONOSPACE);
-        rawPdrText.setPadding(horizontalPadding, 0, horizontalPadding, 0);
-        rawPdrText.setBackgroundColor(Color.rgb(38, 43, 49));
+        // TextView rawPdrText = new TextView(this);
+        // rawPdrText.setGravity(Gravity.CENTER_VERTICAL);
+        // rawPdrText.setSingleLine(false);
+        // rawPdrText.setMaxLines(2);
+        // rawPdrText.setTextColor(Color.WHITE);
+        // rawPdrText.setTextSize(13);
+        // rawPdrText.setTypeface(Typeface.MONOSPACE);
+        // rawPdrText.setPadding(horizontalPadding, 0, horizontalPadding, 0);
+        // rawPdrText.setBackgroundColor(Color.rgb(38, 43, 49));
 
-        screenWithDebug.addView(rawPdrText, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(60)));
+        //screenWithDebug.addView(rawPdrText, new LinearLayout.LayoutParams(
+        //         ViewGroup.LayoutParams.MATCH_PARENT, dp(60)));
 
-        rawPdrDebugText = rawPdrText;
+        // rawPdrDebugText = rawPdrText;
     }
 
     private void updateSensorDebugDisplay() {
@@ -386,6 +386,7 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
                 ? "--"
                 : String.format(Locale.US, "%s (%.1f°)",
                         headingEstimator.getLatestCardinalDirection(), headingDegrees);
+
         // =====================================
         // SENSOR DEBUG DISPLAY
         // =====================================
@@ -400,38 +401,38 @@ public class MainActivity extends AppCompatActivity implements ScreenHost {
         // RAW PDR COORDINATE DISPLAY
         // =====================================
 
-        if (rawPdrDebugText != null) {
-            MapCoordinate rawPosition = navigationScreen == null
-                    ? null
-                    : navigationScreen.getRawPdrPosition();
+        // if (rawPdrDebugText != null) {
+        //     MapCoordinate rawPosition = navigationScreen == null
+        //             ? null
+        //             : navigationScreen.getRawPdrPosition();
 
-            MapCoordinate correctedPosition = navigationScreen == null
-                    ? null : navigationScreen.getCorrectedPdrPosition();
+        //     MapCoordinate correctedPosition = navigationScreen == null
+        //             ? null : navigationScreen.getCorrectedPdrPosition();
 
-            String rawValue = rawPosition == null
-                    ? "RAW PDR: X -- | Y --"
-                    : String.format(
-                    Locale.US,
-                    "RAW PDR: X %.2f | Y %.2f",
-                    rawPosition.getXCoord(),
-                    rawPosition.getYCoord()
-            );
+        //     String rawValue = rawPosition == null
+        //             ? "RAW PDR: X -- | Y --"
+        //             : String.format(
+        //             Locale.US,
+        //             "RAW PDR: X %.2f | Y %.2f",
+        //             rawPosition.getXCoord(),
+        //             rawPosition.getYCoord()
+        //     );
 
-            if (rawPosition != null && correctedPosition != null) {
-                rawPdrDebugText.setText(String.format(
-                        Locale.US,
-                        "RAW PDR: X %.2f | Y %.2f\nCORRECTED PDR: X %.2f | Y %.2f",
-                        rawPosition.getXCoord(),
-                        rawPosition.getYCoord(),
-                        correctedPosition.getXCoord(),
-                        correctedPosition.getYCoord()
-                ));
-            } else {
-                rawPdrDebugText.setText(
-                        "RAW PDR: X -- | Y --\nCORRECTED PDR: X -- | Y --"
-                );
-            }
-        }
+        //     if (rawPosition != null && correctedPosition != null) {
+        //         rawPdrDebugText.setText(String.format(
+        //                 Locale.US,
+        //                 "RAW PDR: X %.2f | Y %.2f\nCORRECTED PDR: X %.2f | Y %.2f",
+        //                 rawPosition.getXCoord(),
+        //                 rawPosition.getYCoord(),
+        //                 correctedPosition.getXCoord(),
+        //                 correctedPosition.getYCoord()
+        //         ));
+        //     } else {
+        //         rawPdrDebugText.setText(
+        //                 "RAW PDR: X -- | Y --\nCORRECTED PDR: X -- | Y --"
+        //         );
+        //     }
+        // }
 
     }
 
